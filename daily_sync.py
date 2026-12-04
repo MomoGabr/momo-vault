@@ -417,6 +417,96 @@ def sync_latest_scaruffi_cinema(db_data, headers, ch_map, daily_log=None):
     db_data["processed_videos"] = list(processed_set)
 
 
+def refresh_rolling_streaming_batch(db_data, batch_size=180):
+    """
+    Aggiorna a rotazione i cataloghi JustWatch (CH / IT / NO) sui film e serie già nel Vault,
+    dando priorità alle uscite recenti (2024+) ancora prive di piattaforma streaming CH
+    e ai titoli controllati meno di recente.
+    """
+    jw_checked = db_data.setdefault("jw_checked", {})
+    today_str = today_ch_str()
+
+    candidates = []
+    for k, it in db_data.get("items", {}).items():
+        if it.get("category") not in ("movie", "show"):
+            continue
+        tt = it.get("imdb_id")
+        q_title = it.get("orig_title") or it.get("it_title")
+        if not tt or not q_title:
+            continue
+        last_chk = jw_checked.get(tt, "")
+        if last_chk == today_str:
+            continue
+        yr = it.get("year") if isinstance(it.get("year"), int) else 0
+        is_recent_missing = (yr >= 2024 and not it.get("ch_flatrate"))
+        # Ordine: prima mai controllati nella rotazione (recenti senza CH in testa), poi data più vecchia
+        priority_bucket = 0 if (not last_chk and is_recent_missing) else (1 if not last_chk else (2 if is_recent_missing else 3))
+        candidates.append((priority_bucket, last_chk, -(yr or 0), k, tt, q_title))
+
+    candidates.sort(key=lambda x: (x[0], x[1], x[2]))
+    batch = candidates[:batch_size]
+    if not batch:
+        return 0
+
+    def _check_one(row):
+        _, _, _, item_key, imdb_id, q_t = row
+        ch_f, it_f, no_f, matched = cd.fetch_justwatch_offers(imdb_id, q_t)
+        return item_key, imdb_id, ch_f, it_f, no_f, matched
+
+    updated_ch = 0
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for item_key, imdb_id, ch_f, it_f, no_f, matched in pool.map(_check_one, batch):
+            jw_checked[imdb_id] = today_str
+            if matched and item_key in db_data["items"]:
+                old_ch = [p.get("name") for p in (db_data["items"][item_key].get("ch_flatrate") or [])]
+                new_ch = [p.get("name") for p in ch_f]
+                if old_ch != new_ch:
+                    updated_ch += 1
+                db_data["items"][item_key]["ch_flatrate"] = ch_f
+                db_data["items"][item_key]["it_flatrate"] = it_f
+                db_data["items"][item_key]["no_flatrate"] = no_f
+
+    print(f"  • {'JustWatch CH/IT/NO':20s}: {len(batch)} titoli ricontrollati a rotazione ({updated_ch} variazioni CH)")
+    return updated_ch
+
+
+def _extract_imdb_id(url):
+    m = re.search(r"(tt\d+)", str(url or ""))
+    return m.group(1) if m else ""
+
+
+def _format_ch_streaming_md(ch_offers):
+    if not ch_offers:
+        return "—"
+    parts = []
+    for p in ch_offers[:3]:
+        name = clean_md_link_text(p.get("name") or "")
+        if not name:
+            continue
+        link = clean_md_url(p.get("link") or "")
+        parts.append(f"[{name}]({link})" if link else name)
+    if not parts:
+        return "—"
+    extra = f" +{len(ch_offers) - 3}" if len(ch_offers) > 3 else ""
+    return " · ".join(parts) + extra
+
+
+def _format_ch_streaming_html(ch_offers):
+    if not ch_offers:
+        return '<span class="muted">—</span>'
+    parts = []
+    for p in ch_offers[:3]:
+        name = html.escape(p.get("name") or "")
+        if not name:
+            continue
+        link = html.escape(p.get("link") or "", quote=True)
+        parts.append(f'<a class="plat" href="{link}" target="_blank" rel="noopener">{name}</a>' if link else f'<span class="plat">{name}</span>')
+    if not parts:
+        return '<span class="muted">—</span>'
+    extra = f' <span class="muted">+{len(ch_offers) - 3}</span>' if len(ch_offers) > 3 else ""
+    return " ".join(parts) + extra
+
+
 def _parse_md_cell_link(cell):
     c = cell.strip()
     m = re.match(r"^\[([^\]]+)\]\((.+)\)$", c)
@@ -437,7 +527,8 @@ def parse_existing_md_rows(md_text):
         date_str = parts[0].strip("` ").strip()
         creator_raw = re.sub(r"^[^\w*]+\s*", "", parts[1]).replace("**", "").strip()
         work_title, work_url = _parse_md_cell_link(parts[2])
-        source_label, source_url = _parse_md_cell_link(parts[3])
+        src_col = parts[4] if len(parts) >= 5 else parts[3]
+        source_label, source_url = _parse_md_cell_link(src_col)
         rows.append(
             {
                 "date": date_str,
@@ -451,25 +542,32 @@ def parse_existing_md_rows(md_text):
     return rows
 
 
-def format_md_row(entry):
+def format_md_row(entry, by_imdb=None):
     creator = entry["creator"]
     creator_cell = CREATOR_BADGES.get(creator, f"**{clean_md_link_text(creator)}**")
-    wt = clean_md_link_text(entry["work_title"])
+    tt = _extract_imdb_id(entry.get("work_url", ""))
+    db_item = (by_imdb or {}).get(tt)
+    wt_raw = format_work_title(db_item) if db_item else entry["work_title"]
+    wt = clean_md_link_text(wt_raw)
     wu = clean_md_url(entry.get("work_url", ""))
     work_cell = f"[{wt}]({wu})" if wu else wt
+    ch_cell = _format_ch_streaming_md((db_item or {}).get("ch_flatrate") or [])
     sl = clean_md_link_text(entry["source_label"])
     su = clean_md_url(entry.get("source_url", ""))
     source_cell = f"[{sl}]({su})" if su else sl
-    return f"| `{entry['date']}` | {creator_cell} | {work_cell} | {source_cell} |"
+    return f"| `{entry['date']}` | {creator_cell} | {work_cell} | {ch_cell} | {source_cell} |"
 
 
-def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt):
+def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt, by_imdb=None, trakt_warn=False):
     tr_html = []
     for r in rows:
         creator_disp = CREATOR_BADGES.get(r["creator"], r["creator"]).replace("**", "")
-        wt = html.escape(r["work_title"])
+        tt = _extract_imdb_id(r.get("work_url", ""))
+        db_item = (by_imdb or {}).get(tt)
+        wt = html.escape(format_work_title(db_item) if db_item else r["work_title"])
         wu = html.escape(r.get("work_url", ""), quote=True)
         work_a = f'<a href="{wu}" target="_blank" rel="noopener">{wt}</a>' if wu else wt
+        ch_html = _format_ch_streaming_html((db_item or {}).get("ch_flatrate") or [])
         sl = html.escape(r["source_label"])
         su = html.escape(r.get("source_url", ""), quote=True)
         src_a = f'<a href="{su}" target="_blank" rel="noopener">{sl}</a>' if su else sl
@@ -478,10 +576,12 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt):
             f'<td class="date">{html.escape(r["date"])}</td>'
             f'<td class="creator">{html.escape(creator_disp)}</td>'
             f'<td class="work">{work_a}</td>'
+            f'<td class="ch">{ch_html}</td>'
             f'<td class="source">{src_a}</td>'
             f"</tr>"
         )
     rows_joined = "\n".join(tr_html)
+    warn_html = ' &nbsp;·&nbsp; <span style="color:#f0883e;">⚠️ Trakt in cache (verificare token)</span>' if trakt_warn else ""
     return f"""<!DOCTYPE html>
 <html lang="it">
 <head>
@@ -496,7 +596,7 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt):
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 15px; line-height: 1.5;
     }}
-    .wrap {{ max-width: 1120px; margin: 0 auto; }}
+    .wrap {{ max-width: 1200px; margin: 0 auto; }}
     h1 {{ font-size: 1.45rem; margin: 0 0 10px; }}
     .meta {{
       color: #8b949e; font-size: 0.92rem; margin-bottom: 20px;
@@ -506,14 +606,20 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt):
     .table-wrap {{ overflow-x: auto; border: 1px solid #30363d; border-radius: 10px; background: #161b22; }}
     table {{ width: 100%; border-collapse: collapse; text-align: left; }}
     th, td {{ padding: 11px 14px; border-bottom: 1px solid #21262d; vertical-align: middle; }}
-    th {{ background: #1c2128; color: #8b949e; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }}
+    th {{ background: #1c2128; color: #8b949e; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }}
     tr:last-child td {{ border-bottom: none; }}
     tr:hover td {{ background: #1f242c; }}
     td.date {{ white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88rem; color: #8b949e; }}
     td.creator {{ white-space: nowrap; font-weight: 600; }}
     td.work a {{ color: #58a6ff; text-decoration: none; font-weight: 600; }}
+    td.ch {{ white-space: nowrap; }}
+    td.ch .plat {{
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      background: #1f3a2c; color: #56d364; font-size: 0.8rem; font-weight: 600; text-decoration: none;
+    }}
+    td.ch .muted {{ color: #6e7681; }}
     td.source a {{ color: #c9d1d9; text-decoration: none; }}
-    td a:hover {{ text-decoration: underline; color: #79c0ff; }}
+    td a:hover {{ text-decoration: underline; }}
   </style>
 </head>
 <body>
@@ -523,7 +629,7 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt):
       🔄 Ultimo refresh: <strong>{today_str}</strong> &nbsp;·&nbsp;
       📚 Opere nel Vault: <strong>{total_items_fmt}</strong> &nbsp;·&nbsp;
       👁️ Visti Trakt: <strong>{total_watched_fmt}</strong> &nbsp;·&nbsp;
-      ⏱️ Sync: <strong>1x / giorno</strong> &nbsp;·&nbsp;
+      ⏱️ Sync: <strong>1x / giorno</strong>{warn_html} &nbsp;·&nbsp;
       <a href="./">← Apri Dashboard</a>
     </div>
     <div class="table-wrap">
@@ -533,6 +639,7 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt):
             <th>Data</th>
             <th>Autore</th>
             <th>Opera (Trakt)</th>
+            <th>Streaming CH</th>
             <th>Video / Recensione</th>
           </tr>
         </thead>
@@ -547,9 +654,22 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt):
 """
 
 
-def update_daily_log_file(daily_log, total_items, total_watched):
+def update_daily_log_file(daily_log, total_items, total_watched, db_items=None, trakt_live_ok=True):
     md_path = os.path.join(cd.BASE_DIR, "daily_updates.md")
     docs_html_path = os.path.join(cd.BASE_DIR, "docs", "daily_updates.html")
+
+    by_imdb = {}
+    valid_rec_urls = set()
+    if db_items:
+        for it in db_items.values():
+            tt = it.get("imdb_id")
+            if tt:
+                by_imdb[tt] = it
+            for r in it.get("recommendations", []):
+                if r.get("external_rec_url"):
+                    valid_rec_urls.add((tt or "", r["external_rec_url"]))
+                elif r.get("video_id"):
+                    valid_rec_urls.add((tt or "", r["video_id"]))
 
     existing_rows = []
     if os.path.exists(md_path):
@@ -558,6 +678,18 @@ def update_daily_log_file(daily_log, total_items, total_watched):
                 existing_rows = parse_existing_md_rows(f.read())
         except Exception:
             existing_rows = []
+
+    if db_items:
+        filtered_existing = []
+        for r in existing_rows:
+            tt = _extract_imdb_id(r.get("work_url", ""))
+            if tt and tt not in by_imdb:
+                continue
+            m_yt = re.search(r"youtu\.be/([a-zA-Z0-9_-]{11})", r.get("source_url", ""))
+            if m_yt and tt and (tt, m_yt.group(1)) not in valid_rec_urls:
+                continue
+            filtered_existing.append(r)
+        existing_rows = filtered_existing
 
     seen = {(r.get("work_url", ""), r.get("source_url", "")) for r in existing_rows if r.get("source_url")}
     dedup_new = []
@@ -573,23 +705,31 @@ def update_daily_log_file(daily_log, total_items, total_watched):
     today_str = today_ch_str()
     total_items_fmt = f"{total_items:,}".replace(",", ".")
     total_watched_fmt = f"{total_watched:,}".replace(",", ".")
+    trakt_warn_md = " · ⚠️ **Trakt:** `cache (rinnovare token)`" if not trakt_live_ok else ""
 
     md_lines = [
         "# 🎬 Momo Vault — Registro Aggiornamenti",
         "",
-        f"> 🔄 **Ultimo refresh:** `{today_str}` · 📚 **Opere nel Vault:** `{total_items_fmt}` · 👁️ **Visti Trakt:** `{total_watched_fmt}` · ⏱️ **Sync:** `1x / giorno`",
+        f"> 🔄 **Ultimo refresh:** `{today_str}` · 📚 **Opere nel Vault:** `{total_items_fmt}` · 👁️ **Visti Trakt:** `{total_watched_fmt}` · ⏱️ **Sync:** `1x / giorno`{trakt_warn_md}",
         "",
-        "| Data | Autore | Opera (Trakt) | Video / Recensione |",
-        "| :--- | :--- | :--- | :--- |",
+        "| Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |",
+        "| :--- | :--- | :--- | :--- | :--- |",
     ]
-    md_lines.extend(format_md_row(r) for r in all_rows)
+    md_lines.extend(format_md_row(r, by_imdb=by_imdb) for r in all_rows)
     md_content = "\n".join(md_lines) + "\n"
 
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(md_content)
 
     if os.path.isdir(os.path.join(cd.BASE_DIR, "docs")):
-        html_content = render_daily_html(all_rows, today_str, total_items_fmt, total_watched_fmt)
+        html_content = render_daily_html(
+            all_rows,
+            today_str,
+            total_items_fmt,
+            total_watched_fmt,
+            by_imdb=by_imdb,
+            trakt_warn=not trakt_live_ok,
+        )
         with open(docs_html_path, "w", encoding="utf-8") as f:
             f.write(html_content)
 
@@ -606,6 +746,7 @@ def main():
     with open(cd.DB_PATH, encoding="utf-8") as f:
         db_data = json.load(f)
 
+    trakt_live_ok = bool(watched_imdb)
     if watched_imdb:
         db_data["watched_imdb"] = list(watched_imdb)
         db_data["ratings_imdb"] = ratings_imdb
@@ -705,9 +846,21 @@ def main():
 
     sync_latest_rogerebert_feed(db_data, headers, ch_map, daily_log)
     sync_latest_scaruffi_cinema(db_data, headers, ch_map, daily_log)
+    refresh_rolling_streaming_batch(db_data, batch_size=180)
     cd.save_db(db_data)
     cd.generate_html(db_data, watched_imdb, ratings_imdb)
-    update_daily_log_file(daily_log, len(db_data["items"]), len(watched_imdb))
+    # Rimuovi file HTML duplicati in root eventualmente generati da generate_html (si usa solo docs/index.html)
+    for extra_html in ("cine_dashboard.html", "index.html"):
+        p_extra = os.path.join(cd.BASE_DIR, extra_html)
+        if os.path.exists(p_extra):
+            os.remove(p_extra)
+    update_daily_log_file(
+        daily_log,
+        len(db_data["items"]),
+        len(watched_imdb),
+        db_items=db_data["items"],
+        trakt_live_ok=trakt_live_ok,
+    )
     print(f"✅ Sync completato! Opere nel Vault: {len(db_data['items'])}")
 
 

@@ -82,16 +82,20 @@ def extract_single_movie_from_creator_title(creator, title):
     - Francesco Alò: '"Titolo" di Regista - recensione'
     - I Criticoni: 'CRITICONI su “Titolo” di Regista' / 'Cine-Deathmatch su “Titolo”'
     - Mr. Marra: 'Ho Visto “Titolo”' / 'RECENSIONE “Titolo”'
-    - Victorlaszlo88: 'MovieBlog- 1118: Recensione Titolo' / 'Recensione: Titolo'
+    - Victorlaszlo88: 'MovieBlog- 1118: Recensione Titolo' / 'FlashVic- 48: Recensione Titolo'
     """
-    t_low = title.lower()
+    t_strip = title.strip()
+    t_low = t_strip.lower()
+    is_explicit_review = any(
+        k in t_low for k in ("recension", "movieblog", "flashvic", "criticoni su", "deathmatch", "ho visto")
+    )
+
     if any(
         bad in t_low
         for bad in (
             "peggiori",
             "pegigo",
             "flop",
-            "trailer",
             "box office",
             "oscar",
             "classifica",
@@ -102,20 +106,53 @@ def extract_single_movie_from_creator_title(creator, title):
     ):
         return None, ""
 
+    # Escludi trailer reaction, news, rumor, anticipazioni e domande clickbait quando NON sono recensioni esplicite
+    if not is_explicit_review:
+        if t_strip.endswith("?") or any(
+            news_w in t_low
+            for news_w in (
+                "trailer",
+                "teaser",
+                "reaction",
+                "dettagli",
+                "sull'uscita",
+                "data di uscita",
+                "annunciat",
+                "casting",
+                "riprese",
+                "rinviat",
+                "boicott",
+                "rumor",
+                "leak",
+                "la clip",
+                "clip con",
+                "poster",
+                "spiegat",
+                "polemica",
+                "variante",
+                "vero doom",
+                "cosa vedremo",
+                "che sta succedendo",
+                "ma che è",
+                "ma che e'",
+            )
+        ):
+            return None, ""
+
     # 1. Titolo tra virgolette ("..." o “...” o «...»)
-    m_q = re.search(r'["“«]([^"”»]{2,65})["”»]', title)
+    m_q = re.search(r'["“«]([^"”»]{2,65})["”»]', t_strip)
     if m_q and (
         creator in ("Francesco Alò", "I Criticoni")
-        or any(k in t_low for k in ("recension", "ho visto", "criticoni su", "deathmatch"))
+        or is_explicit_review
     ):
         movie_title = m_q.group(1).strip()
-        m_dir = re.search(r'["”»]\s+di\s+([^-|\n(]+)', title, re.I)
+        m_dir = re.search(r'["”»]\s+di\s+([^-|\n(]+)', t_strip, re.I)
         director = cd.normalize_director_name(m_dir.group(1)) if m_dir else ""
         if movie_title.lower() not in ("no spoiler", "spoiler", "con spoiler", "recensione"):
             return movie_title, director
 
     # 2. Formato Mr. Marra / generico con pipe: "<Titolo> [di Regista] | RECENSIONE [No Spoiler]"
-    m_pipe = re.match(r"^\s*([^|]+?)\s*\|\s*recensione\b", title, re.I)
+    m_pipe = re.match(r"^\s*([^|]+?)\s*\|\s*recensione\b", t_strip, re.I)
     if m_pipe:
         left = m_pipe.group(1).strip(" -–—\"“”")
         left = re.split(r"\s*:\s*|\s+è\s+un\s+", left, flags=re.I)[0].strip()
@@ -128,10 +165,10 @@ def extract_single_movie_from_creator_title(creator, title):
         if 2 <= len(left) <= 60 and left.lower() not in ("no spoiler", "spoiler", "recensione"):
             return left, dir_h
 
-    # 3. Victorlaszlo88 / generico: "MovieBlog - NNN: Recensione <Titolo>" o "Recensione <Titolo>"
+    # 3. Victorlaszlo88 / generico: "MovieBlog - NNN: Recensione <Titolo>" / "FlashVic - NN: Recensione <Titolo>"
     m_rec = re.search(
-        r"(?:movieblog\s*[-–:]?\s*\d*\s*[:\-]?\s*)?recensione\s*(?:no\s+spoiler\s*|con\s+spoiler\s*)?[:\-]?\s*([^|\n(]+)",
-        title,
+        r"(?:(?:movieblog|flashvic)\s*[-–:]?\s*\d*\s*[:\-]?\s*)?(?:recensione|viconsiglio|vi\s+consiglio)\s*(?:no\s+spoiler\s*|con\s+spoiler\s*)?[:\-]?\s*([^|\n(]+)",
+        t_strip,
         re.I,
     )
     if m_rec:
@@ -154,10 +191,14 @@ def extract_single_movie_from_creator_title(creator, title):
         ):
             return cand, dir_h
 
-    # 4. Formato recente Victorlaszlo88 / generico: "<Titolo Film>: <Commento positivo>"
-    if ":" in title and not t_low.startswith(("movieblog", "criticoni", "live", "speciale", "oscar", "venezia", "cannes")):
-        left = title.split(":", 1)[0].strip(" -–—\"“”")
-        m_dir = re.search(r"\bdi\s+([A-ZÀ-Ú][a-zà-ú\.\-]+\s+[A-ZÀ-Ú][A-ZÀ-Úa-zà-ú\.\-\s]{2,25})", title)
+    # 4. Formato "<Titolo Film>: <Commento>" SOLO se contiene indicatori espliciti di consiglio/cult
+    if (
+        ":" in t_strip
+        and not t_low.startswith(("movieblog", "flashvic", "criticoni", "live", "speciale", "oscar", "venezia", "cannes"))
+        and any(pos_k in t_low for pos_k in ("capolavoro", "imperdibile", "cult", "recuperare", "consigliat"))
+    ):
+        left = t_strip.split(":", 1)[0].strip(" -–—\"“”")
+        m_dir = re.search(r"\bdi\s+([A-ZÀ-Ú][a-zà-ú\.\-]+\s+[A-ZÀ-Ú][A-ZÀ-Úa-zà-ú\.\-\s]{2,25})", t_strip)
         dir_h = cd.normalize_director_name(m_dir.group(1)) if m_dir else ""
         if 2 <= len(left) <= 48 and left.lower() not in ("no spoiler", "spoiler", "recensione", "trailer"):
             return left, dir_h
@@ -371,7 +412,8 @@ def find_matching_movie_key(items_dict, raw_title, target_year=None, dir_hint=""
     if dir_hint:
         dh_low = dir_hint.lower()
         for k, it in candidates:
-            if dh_low in (it.get("director") or "").lower():
+            inferred_dirs = " ".join(cd.infer_item_metadata_for_ui(it)[0]).lower()
+            if dh_low in (it.get("director") or "").lower() or dh_low in inferred_dirs:
                 return k
 
     if target_year:

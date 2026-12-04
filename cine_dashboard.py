@@ -140,26 +140,32 @@ NEG_PATTERNS = [
 ]
 
 
+DEFAULT_TRAKT_CLIENT_ID = "201dc70c5ec6af530f12f079ea1922733f6e1085ad7b02f36d8e011b75bcea7d"
+DEFAULT_TRAKT_USER = "momo-gabr"
+
+
 def load_trakt_credentials():
     env_cid = os.environ.get("TRAKT_CLIENT_ID")
     env_tok = os.environ.get("TRAKT_ACCESS_TOKEN")
-    if env_cid and env_tok:
-        return env_cid, env_tok
-    if not os.path.exists(TOKEN_PATH):
-        raise RuntimeError(f"File credenziali Trakt non trovato: {TOKEN_PATH}")
-    with open(TOKEN_PATH, encoding="utf-8") as f:
-        data = json.load(f)
-    return data["client_id"], data["access_token"]
+    if env_cid:
+        return env_cid, (env_tok or "")
+    if os.path.exists(TOKEN_PATH):
+        with open(TOKEN_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+        return data.get("client_id") or DEFAULT_TRAKT_CLIENT_ID, data.get("access_token") or ""
+    return DEFAULT_TRAKT_CLIENT_ID, (env_tok or "")
 
 
 def get_trakt_headers():
     client_id, access_token = load_trakt_credentials()
-    return {
+    hdrs = {
         "Content-Type": "application/json",
         "trakt-api-version": "2",
         "trakt-api-key": client_id,
-        "Authorization": f"Bearer {access_token}",
     }
+    if access_token:
+        hdrs["Authorization"] = f"Bearer {access_token}"
+    return hdrs
 
 
 def timestamp_to_seconds(ts_str):
@@ -1227,52 +1233,9 @@ def enrich_movie(item, headers, ch_sources_map, check_ch=True):
     it_flatrate = []
     no_flatrate = []
     if imdb_id and check_ch:
-        try:
-            q_jw = """
-            query($q: String!) {
-              popularTitles(country: US, first: 4, filter: {searchQuery: $q}) {
-                edges {
-                  node {
-                    content(country: US, language: "en") { externalIds { imdbId } }
-                    ch: offers(country: CH, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
-                    it: offers(country: IT, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
-                    no: offers(country: NO, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
-                  }
-                }
-              }
-            }
-            """
-            jw_resp = requests.post(
-                "https://apis.justwatch.com/graphql",
-                json={"query": q_jw, "variables": {"q": orig_title or title}},
-                headers={"User-Agent": "Mozilla/5.0"},
-                timeout=10,
-            )
-            if jw_resp.status_code == 200:
-                edges = ((jw_resp.json().get("data") or {}).get("popularTitles") or {}).get("edges") or []
-                for edge in edges:
-                    node = edge.get("node") or {}
-                    ext_tt = ((node.get("content") or {}).get("externalIds") or {}).get("imdbId")
-                    if ext_tt == imdb_id:
-                        for c_code, target_list in (("ch", ch_flatrate), ("it", it_flatrate), ("no", no_flatrate)):
-                            seen_p = set()
-                            for off in node.get(c_code) or []:
-                                raw_p = ((off.get("package") or {}).get("clearName") or "").strip()
-                                if not raw_p:
-                                    continue
-                                cp = re.sub(r"\s+(Amazon|Apple TV|Roku Premium)\s+Channel.*$", "", raw_p, flags=re.I)
-                                cp = re.sub(r"\s+(Standard\s+)?with\s+Ads.*$", "", cp, flags=re.I)
-                                cp = re.sub(r"\s+(Premium|Essential|Basic).*$", "", cp, flags=re.I).strip()
-                                if cp in ("Sky Showtime", "SkyShowtime"):
-                                    cp = "SkyShowtime"
-                                if cp in ("Amazon Prime", "Amazon Prime Video"):
-                                    cp = "Amazon Prime Video"
-                                if cp and cp not in seen_p:
-                                    seen_p.add(cp)
-                                    target_list.append({"name": cp, "link": off.get("standardWebURL") or ""})
-                        break
-        except Exception:
-            pass
+        ch_flatrate, it_flatrate, no_flatrate, _ = fetch_justwatch_offers(
+            imdb_id, orig_title or title
+        )
 
     cat_out = "show" if media_type == "shows" else "movie"
     final_id = (
@@ -1431,66 +1394,154 @@ def fetch_ch_sources_map(headers):
     return sources_map
 
 
-def fetch_user_trakt_state(headers):
+def fetch_justwatch_offers(imdb_id, query_title):
+    """
+    Interroga JustWatch GraphQL per CH, IT e NO verificando il match esatto su IMDb ID.
+    Restituisce (ch_flatrate, it_flatrate, no_flatrate, ok).
+    """
+    ch_flatrate, it_flatrate, no_flatrate = [], [], []
+    if not imdb_id or not query_title:
+        return ch_flatrate, it_flatrate, no_flatrate, False
+    q_jw = """
+    query($q: String!) {
+      popularTitles(country: US, first: 6, filter: {searchQuery: $q}) {
+        edges {
+          node {
+            content(country: US, language: "en") { externalIds { imdbId } }
+            ch: offers(country: CH, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
+            it: offers(country: IT, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
+            no: offers(country: NO, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
+          }
+        }
+      }
+    }
+    """
+    try:
+        jw_resp = requests.post(
+            "https://apis.justwatch.com/graphql",
+            json={"query": q_jw, "variables": {"q": query_title}},
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=10,
+        )
+        if jw_resp.status_code != 200:
+            return ch_flatrate, it_flatrate, no_flatrate, False
+        edges = ((jw_resp.json().get("data") or {}).get("popularTitles") or {}).get("edges") or []
+        for edge in edges:
+            node = edge.get("node") or {}
+            ext_tt = ((node.get("content") or {}).get("externalIds") or {}).get("imdbId")
+            if ext_tt == imdb_id:
+                for c_code, target_list in (("ch", ch_flatrate), ("it", it_flatrate), ("no", no_flatrate)):
+                    seen_p = set()
+                    for off in node.get(c_code) or []:
+                        raw_p = ((off.get("package") or {}).get("clearName") or "").strip()
+                        if not raw_p:
+                            continue
+                        cp = re.sub(r"\s+(Amazon|Apple TV|Roku Premium)\s+Channel.*$", "", raw_p, flags=re.I)
+                        cp = re.sub(r"\s+(Standard\s+)?with\s+Ads.*$", "", cp, flags=re.I)
+                        cp = re.sub(r"\s+(Premium|Essential|Basic).*$", "", cp, flags=re.I).strip()
+                        if cp in ("Sky Showtime", "SkyShowtime"):
+                            cp = "SkyShowtime"
+                        if cp in ("Amazon Prime", "Amazon Prime Video"):
+                            cp = "Amazon Prime Video"
+                        if cp and cp not in seen_p:
+                            seen_p.add(cp)
+                            target_list.append({"name": cp, "link": off.get("standardWebURL") or ""})
+                return ch_flatrate, it_flatrate, no_flatrate, True
+        return ch_flatrate, it_flatrate, no_flatrate, False
+    except Exception:
+        return ch_flatrate, it_flatrate, no_flatrate, False
+
+
+def _fetch_trakt_user_lists(user_slug, req_headers):
     watched_imdb = set()
     ratings_imdb = {}
-    try:
-        for endpoint, key_name in (("movies", "movie"), ("shows", "show")):
-            page = 1
-            while True:
-                q_params = {"page": page, "limit": 250}
+    auth_error = False
+    for endpoint, key_name in (("movies", "movie"), ("shows", "show")):
+        page = 1
+        while True:
+            q_params = {"page": page, "limit": 250}
+            if endpoint == "shows":
+                q_params["extended"] = "full"
+            w_resp = requests.get(
+                f"https://api.trakt.tv/users/{user_slug}/watched/{endpoint}",
+                params=q_params,
+                headers=req_headers,
+                timeout=15,
+            )
+            if w_resp.status_code in (401, 403):
+                auth_error = True
+                break
+            if w_resp.status_code != 200:
+                break
+            rows = w_resp.json()
+            if not rows:
+                break
+            for row in rows:
+                imdb_id = row.get(key_name, {}).get("ids", {}).get("imdb")
+                if not imdb_id:
+                    continue
                 if endpoint == "shows":
-                    q_params["extended"] = "full"
-                w_resp = requests.get(
-                    f"https://api.trakt.tv/users/me/watched/{endpoint}",
-                    params=q_params,
-                    headers=headers,
-                    timeout=15,
-                )
-                if w_resp.status_code != 200:
-                    break
-                rows = w_resp.json()
-                if not rows:
-                    break
-                for row in rows:
-                    imdb_id = row.get(key_name, {}).get("ids", {}).get("imdb")
-                    if not imdb_id:
+                    aired = int(row.get("show", {}).get("aired_episodes") or 0)
+                    plays = int(row.get("plays") or 0)
+                    if aired <= 0 or plays < aired:
                         continue
-                    if endpoint == "shows":
-                        aired = int(row.get("show", {}).get("aired_episodes") or 0)
-                        plays = int(row.get("plays") or 0)
-                        if aired <= 0 or plays < aired:
-                            continue
-                    watched_imdb.add(imdb_id)
-                if len(rows) < 250:
-                    break
-                page += 1
+                watched_imdb.add(imdb_id)
+            if len(rows) < 250:
+                break
+            page += 1
 
-            page = 1
-            while True:
-                r_resp = requests.get(
-                    f"https://api.trakt.tv/users/me/ratings/{endpoint}",
-                    params={"page": page, "limit": 250},
-                    headers=headers,
-                    timeout=15,
-                )
-                if r_resp.status_code != 200:
-                    break
-                rows = r_resp.json()
-                if not rows:
-                    break
-                for row in rows:
-                    imdb_id = row.get(key_name, {}).get("ids", {}).get("imdb")
-                    if imdb_id:
-                        ratings_imdb[imdb_id] = row.get("rating")
-                        if endpoint == "movies":
-                            watched_imdb.add(imdb_id)
-                if len(rows) < 250:
-                    break
-                page += 1
+        page = 1
+        while True:
+            r_resp = requests.get(
+                f"https://api.trakt.tv/users/{user_slug}/ratings/{endpoint}",
+                params={"page": page, "limit": 250},
+                headers=req_headers,
+                timeout=15,
+            )
+            if r_resp.status_code in (401, 403):
+                auth_error = True
+                break
+            if r_resp.status_code != 200:
+                break
+            rows = r_resp.json()
+            if not rows:
+                break
+            for row in rows:
+                imdb_id = row.get(key_name, {}).get("ids", {}).get("imdb")
+                if imdb_id:
+                    ratings_imdb[imdb_id] = row.get("rating")
+                    if endpoint == "movies":
+                        watched_imdb.add(imdb_id)
+            if len(rows) < 250:
+                break
+            page += 1
+    return watched_imdb, ratings_imdb, auth_error
+
+
+def fetch_user_trakt_state(headers):
+    """
+    Sincronizza visti e voti Trakt provando prima /users/me (se presente OAuth token valido)
+    con fallback automatico a prova di scadenza su /users/<slug> tramite sola trakt-api-key.
+    """
+    try:
+        if headers.get("Authorization"):
+            watched_imdb, ratings_imdb, auth_err = _fetch_trakt_user_lists("me", headers)
+            if watched_imdb:
+                return watched_imdb, ratings_imdb
+            if auth_err:
+                print("  ⚠️ Token OAuth Trakt scaduto/non valido (401): attivo fallback pubblico su profilo utente...")
+
+        pub_headers = {
+            "Content-Type": "application/json",
+            "trakt-api-version": "2",
+            "trakt-api-key": headers.get("trakt-api-key") or DEFAULT_TRAKT_CLIENT_ID,
+        }
+        pub_user = os.environ.get("TRAKT_USERNAME") or DEFAULT_TRAKT_USER
+        watched_imdb, ratings_imdb, _ = _fetch_trakt_user_lists(pub_user, pub_headers)
+        return watched_imdb, ratings_imdb
     except Exception as e:
         print(f"Avviso sync Trakt utente: {e}")
-    return watched_imdb, ratings_imdb
+        return set(), {}
 
 
 def infer_item_metadata_for_ui(item):
