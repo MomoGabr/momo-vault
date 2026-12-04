@@ -1,9 +1,24 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-04` · 📚 **Opere nel Vault:** `10.556` · 👁️ **Visti Trakt:** `345` · ⏱️ **Sync:** `1x / giorno`
+> 🔄 **Ultimo refresh:** `2026-12-04` · 📚 **Opere nel Vault:** `10.571` · 👁️ **Visti Trakt:** `345` · ⏱️ **Sync:** `1x / giorno`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Agriculture — The Spiritual Sound (2025)](https://open.spotify.com/search/Agriculture%20The%20Spiritual%20Sound) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/agricult.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Matthew Rolin — Sea Of Stars (2023)](https://open.spotify.com/search/Matthew%20Rolin%20Sea%20Of%20Stars) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/rolin.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Honningbarna — Animorphs](https://open.spotify.com/search/Honningbarna%20Animorphs) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/honningb.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Masma Dream World — Play At Night](https://open.spotify.com/search/Masma%20Dream%20World%20Play%20At%20Night) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/masmadre.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Moth Cock — Whipped Stream And Other Earthly Delights (2022)](https://open.spotify.com/search/Moth%20Cock%20Whipped%20Stream%20And%20Other%20Earthly%20Delights) | — | [🔗 Scheda Scaruffi (8/10)](https://www.scaruffi.com/avant/mothcock.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Water Damage — In E (2024)](https://open.spotify.com/search/Water%20Damage%20In%20E) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/waterdam.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Natural Snow Buildings — Shadow Kingdom](https://open.spotify.com/search/Natural%20Snow%20Buildings%20Shadow%20Kingdom) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol7/nsb.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Songs Ohia — Ghost Tropic (2000)](https://open.spotify.com/search/Songs%20Ohia%20Ghost%20Tropic) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol5/songs.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 B. Fleischmann — Welcome Tourist (2003)](https://open.spotify.com/search/B.%20Fleischmann%20Welcome%20Tourist) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol7/fleischm.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Keiji Haino — Ama No Gawa](https://open.spotify.com/search/Keiji%20Haino%20Ama%20No%20Gawa) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol6/khaino.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Raja Kirik — Rampokan (2021)](https://open.spotify.com/search/Raja%20Kirik%20Rampokan) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/rajakiri.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Sewerslvt — The World Is Fvcked (2020)](https://open.spotify.com/search/Sewerslvt%20The%20World%20Is%20Fvcked) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/sewerslv.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Sewerslvt — We Had Good Times Together Don't Forget That (2021)](https://open.spotify.com/search/Sewerslvt%20We%20Had%20Good%20Times%20Together%20Don%27t%20Forget%20That) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/sewerslv.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Pan Daijing — Tissues (2022)](https://open.spotify.com/search/Pan%20Daijing%20Tissues) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/daijing.html) |
+| `2026-12-04` | 🟣 **Piero Scaruffi** | [🎵 Christine and the Queens — Paranoia Angels True Love (2020)](https://open.spotify.com/search/Christine%20and%20the%20Queens%20Paranoia%20Angels%20True%20Love) | — | [🔗 Scheda Scaruffi (7.5/10)](https://www.scaruffi.com/vol8/christin.html) |
 | `2026-12-03` | 🔵 **Victorlaszlo88** | [Buddy (2026)](https://app.trakt.tv/movies/tt37281055) | — | [▶️ Movieblog- 1127: Recensione Buddy](https://youtu.be/9aS4b6UuVXI?t=0s) |
 | `2026-12-02` | 🟡 **Roger Ebert** | [A Fox Under a Pink Moon (2025)](https://app.trakt.tv/movies/tt18163224) | — | [🔗 Recensione RogerEbert.com](https://www.rogerebert.com/reviews/a-fox-under-a-pink-moon-documentary-film-review-2026) |
 | `2026-12-02` | 🩵 **Francesco Alò** | [Buddy (2026)](https://app.trakt.tv/movies/tt37281055) | — | [▶️ "Buddy" di Casper Kelly - recensione](https://youtu.be/_UbONSbvEZc?t=0s) |

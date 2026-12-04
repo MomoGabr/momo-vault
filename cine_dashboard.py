@@ -1686,7 +1686,103 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
     done_vids = len(db_data.get("processed_videos", []))
     tot_vids = 11330  # 5499 (Frusciante) + 5831 (Alò + Criticoni + Marra + Victorlaszlo88)
     last_vid_label = f"#{done_vids} / {tot_vids}"
-    data_json = json.dumps(items_out, ensure_ascii=False, separators=(",", ":"))
+
+    url_pfx = [
+        ("a", "https://m.media-amazon.com/images/M/"),
+        ("e", "https://www.rogerebert.com/reviews/"),
+        ("s", "https://www.scaruffi.com/"),
+        ("w", "https://watchnow.trakt.tv/watchnow/"),
+        ("p", "https://open.spotify.com/search/"),
+        ("m", "https://music.apple.com/ch/album/"),
+        ("z", "https://is1-ssl.mzstatic.com/image/thumb/"),
+        ("n", "https://www.netflix.com/title/"),
+        ("v", "https://www.primevideo.com/"),
+        ("d", "https://www.disneyplus.com/"),
+    ]
+    cr_list = [
+        "Federico Frusciante",
+        "Roger Ebert",
+        "Piero Scaruffi",
+        "Victorlaszlo88",
+        "Francesco Alò",
+        "I Criticoni",
+        "Mr. Marra",
+    ]
+    cr_idx = {c: idx for idx, c in enumerate(cr_list)}
+    key_map = {
+        "it_title": "t",
+        "orig_title": "o",
+        "imdb_id": "i",
+        "year": "y",
+        "category": "g",
+        "media_type": "m",
+        "cast": "c",
+        "poster_url": "p",
+        "directors": "d",
+        "ch_flatrate": "ch",
+        "it_flatrate": "it",
+        "no_flatrate": "no",
+        "external_url": "u",
+        "apple_url": "au",
+        "watched": "w",
+        "my_rating": "mr",
+        "recommendations": "r",
+    }
+
+    def _shorten_url(u):
+        if not isinstance(u, str) or not u or u.startswith("^"):
+            return u
+        for code, pfx in url_pfx:
+            if u.startswith(pfx):
+                return f"^{code}{u[len(pfx):]}"
+        return u
+
+    def _pack_offers(offs):
+        packed_o = []
+        for o in offs:
+            nm = o.get("name", "")
+            lk = _shorten_url(o.get("link", ""))
+            packed_o.append([nm, lk] if lk else [nm])
+        return packed_o
+
+    def _pack_recs(recs):
+        packed_r = []
+        for r in recs:
+            c_val = cr_idx.get(r.get("creator", ""), r.get("creator", ""))
+            if r.get("external_rec_url"):
+                packed_r.append([c_val, 1, _shorten_url(r["external_rec_url"])])
+            else:
+                entry = [
+                    c_val,
+                    0,
+                    r.get("video_id", ""),
+                    r.get("video_title", ""),
+                    r.get("timestamp", ""),
+                    r.get("seconds", 0) or 0,
+                ]
+                while len(entry) > 3 and entry[-1] in ("", 0):
+                    entry.pop()
+                packed_r.append(entry)
+        return packed_r
+
+    compact_items = []
+    for it_o in items_out:
+        c_it = {}
+        for k, v in it_o.items():
+            sk = key_map.get(k, k)
+            if k in ("poster_url", "external_url", "apple_url"):
+                c_it[sk] = _shorten_url(v)
+            elif k in ("ch_flatrate", "it_flatrate", "no_flatrate"):
+                c_it[sk] = _pack_offers(v)
+            elif k == "recommendations":
+                c_it[sk] = _pack_recs(v)
+            elif k == "watched" and v is True:
+                c_it[sk] = 1
+            else:
+                c_it[sk] = v
+        compact_items.append(c_it)
+
+    data_json = json.dumps(compact_items, ensure_ascii=False, separators=(",", ":"))
 
     html = f"""<!DOCTYPE html>
 <html lang="it">
@@ -2622,7 +2718,48 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
 </div>
 
 <script>
-const ITEMS = {data_json};
+const ITEMS = (() => {{
+  const PFX = {{
+    a: 'https://m.media-amazon.com/images/M/',
+    e: 'https://www.rogerebert.com/reviews/',
+    s: 'https://www.scaruffi.com/',
+    w: 'https://watchnow.trakt.tv/watchnow/',
+    p: 'https://open.spotify.com/search/',
+    m: 'https://music.apple.com/ch/album/',
+    z: 'https://is1-ssl.mzstatic.com/image/thumb/',
+    n: 'https://www.netflix.com/title/',
+    v: 'https://www.primevideo.com/',
+    d: 'https://www.disneyplus.com/',
+  }};
+  const CRS = ['Federico Frusciante','Roger Ebert','Piero Scaruffi','Victorlaszlo88','Francesco Alò','I Criticoni','Mr. Marra'];
+  const KMAP = {{t:'it_title',o:'orig_title',i:'imdb_id',y:'year',g:'category',m:'media_type',c:'cast',p:'poster_url',d:'directors',ch:'ch_flatrate',it:'it_flatrate',no:'no_flatrate',u:'external_url',au:'apple_url',w:'watched',mr:'my_rating',r:'recommendations'}};
+  const expU = (u) => (typeof u === 'string' && u.charCodeAt(0) === 94 && PFX[u[1]]) ? PFX[u[1]] + u.slice(2) : u;
+  const expOff = (arr) => arr.map(x => ({{ name: x[0], link: expU(x[1] || '') }}));
+  const expRec = (arr) => arr.map(x => {{
+    const cr = typeof x[0] === 'number' ? CRS[x[0]] : x[0];
+    if (x[1] === 1) return {{ creator: cr, external_rec_url: expU(x[2]) }};
+    const rc = {{ creator: cr }};
+    if (x[2]) rc.video_id = x[2];
+    if (x[3]) rc.video_title = x[3];
+    if (x[4]) rc.timestamp = x[4];
+    if (x[5]) rc.seconds = x[5];
+    return rc;
+  }});
+  const raw = {data_json};
+  return raw.map(c => {{
+    const o = {{}};
+    for (const k in c) {{
+      const fk = KMAP[k] || k;
+      const v = c[k];
+      if (k === 'p' || k === 'u' || k === 'au') o[fk] = expU(v);
+      else if (k === 'ch' || k === 'it' || k === 'no') o[fk] = expOff(v);
+      else if (k === 'r') o[fk] = expRec(v);
+      else if (k === 'w') o[fk] = Boolean(v);
+      else o[fk] = v;
+    }}
+    return o;
+  }});
+}})();
 let activeCategory = 'movie';
 let onlyChStreaming = false;
 let minConsensus = 1; // 1 = Tutti, 2 = 2+ Cinefili, 3 = 3+ Cinefili, 4 = 4+ Olimpo
@@ -3350,6 +3487,11 @@ async function syncLiveTraktFromBrowser() {{
   }}
 }}
 syncLiveTraktFromBrowser();
+if ('serviceWorker' in navigator) {{
+  window.addEventListener('load', () => {{
+    navigator.serviceWorker.register('./sw.js').catch(() => {{}});
+  }});
+}}
 </script>
 </body>
 </html>
