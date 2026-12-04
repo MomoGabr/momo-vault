@@ -1678,7 +1678,16 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         ),
         reverse=True,
     )
+    tt_to_out_idx = {
+        it_o.get("imdb_id"): idx
+        for idx, it_o in enumerate(items_out)
+        if it_o.get("imdb_id")
+    }
     for it_o in items_out:
+        raw_sims = it_o.pop("sim_imdbs", None) or []
+        sim_idxs = [tt_to_out_idx[t] for t in raw_sims if t in tt_to_out_idx][:10]
+        if sim_idxs:
+            it_o["sim"] = sim_idxs
         it_o.pop("creators", None)
         it_o.pop("creator_count", None)
         it_o.pop("rec_count", None)
@@ -1731,6 +1740,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         "watched": "w",
         "my_rating": "mr",
         "personal_score": "ps",
+        "sim": "sm",
         "recommendations": "r",
     }
 
@@ -2312,6 +2322,41 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
     color: #a5b4fc;
   }}
   .cr-pill.movielens:hover {{ background: #6366f1; color: #fff; }}
+  .sim-modal-card {{
+    background: #16181f;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 900px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  }}
+  .sim-grid {{
+    padding: 14px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 12px;
+  }}
+  .watched-clickable {{ cursor: pointer; }}
+  .watched-clickable:hover .movie-title {{ color: #a5b4fc; }}
+  .sim-link-btn {{
+    background: rgba(99, 102, 241, 0.16);
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    color: #c7d2fe !important;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: pointer;
+  }}
+  .sim-link-btn:hover {{ background: #6366f1; color: #fff !important; }}
+  @media (max-width: 680px) {{
+    .sim-modal-card {{ max-width: 100%; max-height: 88vh; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }}
+    .sim-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; }}
+  }}
 
   .cr-dropdown {{
     position: relative;
@@ -2760,6 +2805,17 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
   </div>
 </div>
 
+<div class="prov-modal-backdrop" id="simModal" onclick="closeSimModal(event)">
+  <div class="sim-modal-card" onclick="event.stopPropagation()">
+    <div class="prov-modal-header" style="gap:10px;flex-wrap:wrap;">
+      <div class="prov-modal-title" id="simModalTitle" style="flex:1;min-width:180px;">🧬 Opere Simili</div>
+      <button type="button" class="toggle-btn" id="btnSimOnlyStream" onclick="toggleSimOnlyStream()">⚡ Solo Streaming</button>
+      <button type="button" class="prov-modal-close" onclick="closeSimModal()">✕</button>
+    </div>
+    <div class="sim-grid" id="simModalGrid"></div>
+  </div>
+</div>
+
 <script>
 const ITEMS = (() => {{
   const PFX = {{
@@ -2774,7 +2830,7 @@ const ITEMS = (() => {{
     d: 'https://www.disneyplus.com/',
   }};
   const CRS = ['Federico Frusciante','Roger Ebert','Piero Scaruffi','Victorlaszlo88','Francesco Alò','I Criticoni','Mr. Marra','Criticker','MovieLens'];
-  const KMAP = {{t:'it_title',o:'orig_title',i:'imdb_id',y:'year',g:'category',m:'media_type',c:'cast',p:'poster_url',d:'directors',ch:'ch_flatrate',it:'it_flatrate',no:'no_flatrate',u:'external_url',w:'watched',mr:'my_rating',ps:'personal_score',r:'recommendations'}};
+  const KMAP = {{t:'it_title',o:'orig_title',i:'imdb_id',y:'year',g:'category',m:'media_type',c:'cast',p:'poster_url',d:'directors',ch:'ch_flatrate',it:'it_flatrate',no:'no_flatrate',u:'external_url',w:'watched',mr:'my_rating',ps:'personal_score',sm:'sim',r:'recommendations'}};
   const expU = (u) => (typeof u === 'string' && u.charCodeAt(0) === 94 && PFX[u[1]]) ? PFX[u[1]] + u.slice(2) : u;
   const expOff = (arr) => arr.map(x => ({{ name: x[0], link: expU(x[1] || '') }}));
   const expRec = (arr) => arr.map(x => {{
@@ -2848,7 +2904,8 @@ const rubricheMap = {{}};
 const directorsMap = {{}};
 const decadesMap = {{}};
 
-ITEMS.forEach(m => {{
+ITEMS.forEach((m, idx) => {{
+  m._idx = idx;
   const cat = m.category || 'movie';
   m.category = cat;
   const recs = m.recommendations || [];
@@ -3423,21 +3480,24 @@ function renderCardHtml(m) {{
 
     const extLabel = 'Apri su Trakt ↗';
     const extUrl = m.external_url || (m.imdb_id ? `https://app.trakt.tv/${{(m.category === 'show' || m.media_type === 'show') ? 'shows' : 'movies'}}/${{m.imdb_id}}` : '');
+    const hasSims = isWatched && Array.isArray(m.sim) && m.sim.length > 0;
+    const clickSimAttr = hasSims ? `onclick="openSimModal(${{m._idx}})" title="Clicca per scoprire film simili da vedere"` : '';
 
     return `
-      <div class="card">
-        <div class="poster-wrap">
+      <div class="card ${{hasSims ? 'watched-clickable' : ''}}">
+        <div class="poster-wrap" ${{clickSimAttr}}>
           ${{m.poster_url ? `<img src="${{m.poster_url}}" alt="${{m.it_title}}" loading="lazy">` : ''}}
           ${{isWatched ? `<span class="watched-ribbon">✓ VISTO</span>` : ''}}
-          <div class="ch-strip">${{chBadges}}</div>
+          <div class="ch-strip" onclick="event.stopPropagation()">${{chBadges}}</div>
         </div>
         <div class="card-body">
-          <div class="movie-title">${{m.it_title}}</div>
+          <div class="movie-title" ${{clickSimAttr}}>${{m.it_title}}</div>
           <div class="movie-sub">${{subLine}}</div>
           ${{dirBadges ? `<div>${{dirBadges}}</div>` : ''}}
           ${{m.cast ? `<div class="movie-sub">${{m.cast}}</div>` : ''}}
           ${{recButtons ? `<div class="rec-list">${{recButtons}}</div>` : ''}}
           <div class="card-links" style="${{!recButtons ? 'margin-top:auto;' : ''}}">
+            ${{hasSims ? `<span class="sim-link-btn" onclick="openSimModal(${{m._idx}})">🧬 Simili</span>` : ''}}
             ${{extUrl ? `<a href="${{extUrl}}" target="_blank" rel="noopener">${{extLabel}}</a>` : ''}}
             ${{m.imdb_id ? `<a href="https://www.imdb.com/title/${{m.imdb_id}}/" target="_blank" rel="noopener">IMDb ↗</a>` : ''}}
           </div>
@@ -3502,8 +3562,60 @@ window.toggleCrMenu = function(e, el) {{
 document.addEventListener('click', () => {{
   document.querySelectorAll('.cr-dropdown.open').forEach(d => d.classList.remove('open'));
 }});
+let activeSimIdx = null;
+let simOnlyStream = false;
+
+window.openSimModal = function(idx) {{
+  const src = ITEMS[idx];
+  if (!src) return;
+  activeSimIdx = idx;
+  const modal = document.getElementById('simModal');
+  renderSimModalContent();
+  if (modal) modal.classList.add('open');
+}};
+
+window.closeSimModal = function(e) {{
+  if (e && e.target && e.target !== e.currentTarget && !e.target.classList.contains('prov-modal-close')) return;
+  const modal = document.getElementById('simModal');
+  if (modal) modal.classList.remove('open');
+}};
+
+window.toggleSimOnlyStream = function() {{
+  simOnlyStream = !simOnlyStream;
+  renderSimModalContent();
+}};
+
+function renderSimModalContent() {{
+  if (activeSimIdx === null || !ITEMS[activeSimIdx]) return;
+  const src = ITEMS[activeSimIdx];
+  const flag = getCountryFlag();
+  const titleEl = document.getElementById('simModalTitle');
+  const btnSt = document.getElementById('btnSimOnlyStream');
+  const gridEl = document.getElementById('simModalGrid');
+  if (titleEl) titleEl.textContent = `🧬 Simili a "${{src.it_title}}" (Da Vedere)`;
+  if (btnSt) {{
+    btnSt.textContent = `⚡ Solo Streaming ${{streamCountry}}`;
+    btnSt.classList.toggle('active', simOnlyStream);
+  }}
+  if (!gridEl) return;
+
+  const rawList = (src.sim || []).map(i => ITEMS[i]).filter(Boolean);
+  let cands = rawList.filter(c => !c.watched);
+  if (simOnlyStream) {{
+    cands = cands.filter(c => getActiveFlatrate(c).length > 0);
+  }}
+  cands = cands.slice(0, 8);
+
+  if (cands.length === 0) {{
+    gridEl.innerHTML = `<div style="grid-column:1/-1;padding:32px 14px;text-align:center;color:var(--muted);">Nessun titolo simile non visto trovato coi filtri attuali${{simOnlyStream ? ' in abbonamento ' + streamCountry : ''}}.</div>`;
+    return;
+  }}
+  // Usa renderCardHtml(c): essendo c.watched === false, mantiene 100% Zero-Bias (niente registi né critici)!
+  gridEl.innerHTML = cands.map(renderCardHtml).join('');
+}}
+
 document.addEventListener('keydown', (e) => {{
-  if (e.key === 'Escape') closeProvModal();
+  if (e.key === 'Escape') {{ closeProvModal(); closeSimModal(); }}
 }});
 
 buildInsightsClouds();

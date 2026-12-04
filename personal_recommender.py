@@ -122,30 +122,32 @@ def harvest_trakt_cinephiles(seed_imdbs, headers, max_users=180, existing_slugs=
     def _fetch_user_profile(slug):
         u_ratings = {}
         u_meta = []
-        for pg in (1, 2, 3):
-            try:
-                r = requests.get(
-                    f"https://api.trakt.tv/users/{slug}/ratings/movies",
-                    params={"page": pg, "limit": 250},
-                    headers=pub_hdrs,
-                    timeout=12,
-                )
-                if r.status_code != 200:
+        for endpoint, key_name in (("movies", "movie"), ("shows", "show")):
+            max_pg = 3 if endpoint == "movies" else 2
+            for pg in range(1, max_pg + 1):
+                try:
+                    r = requests.get(
+                        f"https://api.trakt.tv/users/{slug}/ratings/{endpoint}",
+                        params={"page": pg, "limit": 250},
+                        headers=pub_hdrs,
+                        timeout=12,
+                    )
+                    if r.status_code != 200:
+                        break
+                    rows = r.json()
+                    if not rows:
+                        break
+                    for x in rows:
+                        mv = x.get(key_name) or {}
+                        tt = (mv.get("ids") or {}).get("imdb")
+                        rt = x.get("rating")
+                        if tt and isinstance(rt, (int, float)):
+                            u_ratings[tt] = float(rt)
+                            u_meta.append((tt, mv.get("title") or "", mv.get("year")))
+                    if len(rows) < 250:
+                        break
+                except Exception:
                     break
-                rows = r.json()
-                if not rows:
-                    break
-                for x in rows:
-                    mv = x.get("movie") or {}
-                    tt = (mv.get("ids") or {}).get("imdb")
-                    rt = x.get("rating")
-                    if tt and isinstance(rt, (int, float)):
-                        u_ratings[tt] = float(rt)
-                        u_meta.append((tt, mv.get("title") or "", mv.get("year")))
-                if len(rows) < 250:
-                    break
-            except Exception:
-                break
         if len(u_ratings) < 60:
             return None
         return slug, u_ratings, u_meta
@@ -695,6 +697,278 @@ def sync_personal_recommendations_to_db(db_data, ratings_imdb, max_new_jw=220):
             pass
 
     db_data["non_feature_imdbs"] = sorted(non_feature)
+    populate_similar_items_in_db(db_data, mat=None, force_all=False, top_k=10)
     print(f"  • {'Bilancio Personale':20s}: +{added_count} nuovi titoli entrati, -{ejected} usciti sotto soglia")
     return added_count, ejected
+
+
+def augment_matrix_with_tv_shows():
+    """
+    Integra i voti sulle Serie TV (/ratings/shows) per tutti i cinefili Trakt già presenti
+    in `taste_matrix.json.gz`, abilitando Criticker PSI >= 70 e MovieLens >= 3.5★ su tutte le Serie TV.
+    """
+    mat = load_taste_matrix()
+    if not mat:
+        return
+    pub_hdrs = {
+        "Content-Type": "application/json",
+        "trakt-api-version": "2",
+        "trakt-api-key": cd.DEFAULT_TRAKT_CLIENT_ID,
+    }
+    trakt_users = [u for u in mat["users"] if str(u.get("src", "")).startswith("trakt:")]
+    slugs = [u["src"].split(":", 1)[1] for u in trakt_users]
+
+    def _fetch_shows(slug):
+        s_rat = {}
+        s_meta = []
+        for pg in (1, 2):
+            try:
+                r = requests.get(
+                    f"https://api.trakt.tv/users/{slug}/ratings/shows",
+                    params={"page": pg, "limit": 250},
+                    headers=pub_hdrs,
+                    timeout=12,
+                )
+                if r.status_code != 200:
+                    break
+                rows = r.json()
+                if not rows:
+                    break
+                for x in rows:
+                    sh = x.get("show") or {}
+                    tt = (sh.get("ids") or {}).get("imdb")
+                    rt = x.get("rating")
+                    if tt and isinstance(rt, (int, float)):
+                        s_rat[tt] = int(round(float(rt)))
+                        s_meta.append((tt, sh.get("title") or "", sh.get("year")))
+                if len(rows) < 250:
+                    break
+            except Exception:
+                break
+        return slug, s_rat, s_meta
+
+    show_counts = defaultdict(int)
+    show_sums = defaultdict(float)
+    show_meta = {}
+    by_slug = {}
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        for slug, s_rat, s_m in pool.map(_fetch_shows, slugs):
+            if not s_rat:
+                continue
+            by_slug[slug] = s_rat
+            for tt, r10 in s_rat.items():
+                show_counts[tt] += 1
+                show_sums[tt] += r10 / 2.0
+            for tt, tit, yr in s_m:
+                if tt not in show_meta and tit:
+                    show_meta[tt] = (tit, yr)
+
+    movie_list = mat["movies"]
+    tt_to_idx = {m["tt"]: i for i, m in enumerate(movie_list)}
+    added_shows = 0
+    for tt, cnt in show_counts.items():
+        if tt not in tt_to_idx and cnt >= 6 and tt in show_meta:
+            tit, yr = show_meta[tt]
+            tt_to_idx[tt] = len(movie_list)
+            movie_list.append({"tt": tt, "t": tit, "y": yr, "n": cnt * 15, "a": round(show_sums[tt] / cnt, 4)})
+            added_shows += 1
+
+    for u in trakt_users:
+        slug = u["src"].split(":", 1)[1]
+        s_rat = by_slug.get(slug)
+        if not s_rat:
+            continue
+        existing_i = set(u["i"])
+        for tt, r10 in s_rat.items():
+            if tt in tt_to_idx and tt_to_idx[tt] not in existing_i:
+                u["i"].append(tt_to_idx[tt])
+                u["v"].append(r10)
+
+    with gzip.open(MATRIX_PATH, "wt", encoding="utf-8") as gz:
+        json.dump(mat, gz, ensure_ascii=False, separators=(",", ":"))
+    print(f"✅ Serie TV integrate in taste_matrix.json.gz: +{added_shows} serie qualificate da {len(by_slug)} profili!")
+
+
+def populate_similar_items_in_db(db_data, mat=None, force_all=False, top_k=10):
+    """
+    Calcola per ogni film/serie nel Vault i `top_k` titoli più simili già presenti nel Vault:
+    1. DNA Collaborativo MovieLens + Criticker (coseno centrato sui voti dei cinefili con shrinkage)
+    2. Fallback metadati (stesso regista, rubrica tematica, consenso critici, epoca) per rarità underground.
+    """
+    items = db_data["items"]
+    by_tt = {it.get("imdb_id"): it for it in items.values() if it.get("imdb_id")}
+    missing_targets = [
+        tt for tt, it in by_tt.items() if force_all or not it.get("sim_imdbs")
+    ]
+    if not missing_targets:
+        return
+
+    if mat is None:
+        mat = load_taste_matrix()
+
+    # 1. Calcolo collaborativo sui film presenti in taste_matrix
+    if mat:
+        movies = mat["movies"]
+        vault_mat_pairs = [
+            (m_idx, m["tt"], by_tt[m["tt"]].get("category") or "movie")
+            for m_idx, m in enumerate(movies)
+            if m["tt"] in by_tt
+        ]
+        global_to_local = {m_idx: loc for loc, (m_idx, _, _) in enumerate(vault_mat_pairs)}
+        local_tt = [tt for _, tt, _ in vault_mat_pairs]
+        local_cat = [cat for _, _, cat in vault_mat_pairs]
+        n_loc = len(vault_mat_pairs)
+
+        target_local_set = {
+            global_to_local[m_idx]
+            for m_idx, tt, _ in vault_mat_pairs
+            if tt in set(missing_targets)
+        }
+
+        if target_local_set and n_loc > 10:
+            try:
+                import numpy as np
+
+                n_users = len(mat["users"])
+                # Matrice sparsificata densa (n_loc x n_users) in float32 (~50 MB RAM, calcolo in < 1.5s!)
+                Z = np.zeros((n_loc, n_users), dtype=np.float32)
+                C = np.zeros((n_loc, n_users), dtype=np.float32)
+                for u_idx, u in enumerate(mat["users"]):
+                    vals = u["v"]
+                    if len(vals) < 15:
+                        continue
+                    mu = sum(vals) / len(vals)
+                    sd = max(math.sqrt(sum((v - mu) ** 2 for v in vals) / len(vals)), 1.0)
+                    inv_sd = 1.0 / sd
+                    for g_i, v in zip(u["i"], vals):
+                        loc_i = global_to_local.get(g_i)
+                        if loc_i is not None:
+                            Z[loc_i, u_idx] = (v - mu) * inv_sd
+                            C[loc_i, u_idx] = 1.0
+
+                # Solo affinità POSITIVA (utenti a cui l'opera è piaciuta sopra la propria media!):
+                # evita che due film divisivi/cult vengano accoppiati perché odiati dagli stessi utenti mainstream!
+                P = np.maximum(Z, 0.0)
+                C_pos = (P > 0.05).astype(np.float32)
+                norms = np.sqrt(np.sum(P * P, axis=1)) + 2.8  # shrinkage anti-rumore
+                P_norm = P / norms[:, None]
+
+                # Bonus leggero per stesso regista (es. Michael Mann -> Collateral / Heat / Thief!)
+                dir_sets = [set(cd.infer_item_metadata_for_ui(by_tt[tt])[0]) for tt in local_tt]
+
+                target_indices = sorted(target_local_set)
+                for b_start in range(0, len(target_indices), 1000):
+                    b_idxs = target_indices[b_start : b_start + 1000]
+                    sims = P_norm[b_idxs] @ P_norm.T
+                    co_counts = C_pos[b_idxs] @ C_pos.T
+                    sims[co_counts < 4] = -1.0
+
+                    for row_pos, loc_i in enumerate(b_idxs):
+                        row_sim = sims[row_pos]
+                        my_dirs = dir_sets[loc_i]
+                        if my_dirs:
+                            for cj, c_dirs in enumerate(dir_sets):
+                                if my_dirs & c_dirs and row_sim[cj] > 0:
+                                    row_sim[cj] += 0.12
+                        row_sim[loc_i] = -2.0
+                        my_cat = local_cat[loc_i]
+                        top_cand = np.argpartition(row_sim, -40)[-40:]
+                        top_cand = top_cand[np.argsort(row_sim[top_cand])[::-1]]
+                        picked = []
+                        for cj in top_cand:
+                            if row_sim[cj] <= 0.02:
+                                break
+                            if local_cat[cj] == my_cat:
+                                picked.append(local_tt[cj])
+                                if len(picked) >= top_k:
+                                    break
+                        if picked:
+                            by_tt[local_tt[loc_i]]["sim_imdbs"] = picked
+            except ImportError:
+                # Fallback puro Python per i pochi nuovi film giornalieri su GitHub Actions (zero numpy!)
+                item_vecs = defaultdict(dict)
+                for u_idx, u in enumerate(mat["users"]):
+                    vals = u["v"]
+                    if len(vals) < 15:
+                        continue
+                    mu = sum(vals) / len(vals)
+                    sd = max(math.sqrt(sum((v - mu) ** 2 for v in vals) / len(vals)), 1.0)
+                    inv_sd = 1.0 / sd
+                    for g_i, v in zip(u["i"], vals):
+                        loc_i = global_to_local.get(g_i)
+                        if loc_i is not None:
+                            pz = (v - mu) * inv_sd
+                            if pz > 0.05:
+                                item_vecs[loc_i][u_idx] = pz
+
+                item_norms = {
+                    loc_i: math.sqrt(sum(z * z for z in vec.values())) + 2.8
+                    for loc_i, vec in item_vecs.items()
+                }
+                for loc_i in target_local_set:
+                    v_i = item_vecs.get(loc_i)
+                    if not v_i:
+                        continue
+                    n_i = item_norms[loc_i]
+                    my_cat = local_cat[loc_i]
+                    scored = []
+                    for loc_j, v_j in item_vecs.items():
+                        if loc_j == loc_i or local_cat[loc_j] != my_cat:
+                            continue
+                        common_u = set(v_i.keys()) & set(v_j.keys())
+                        if len(common_u) < 4:
+                            continue
+                        dot = sum(v_i[u] * v_j[u] for u in common_u)
+                        sim = dot / (n_i * item_norms[loc_j])
+                        if sim > 0.02:
+                            scored.append((sim, local_tt[loc_j]))
+                    scored.sort(reverse=True)
+                    if scored:
+                        by_tt[local_tt[loc_i]]["sim_imdbs"] = [tt for _, tt in scored[:top_k]]
+
+    # 2. Fallback metadati (regista + critici + epoca) per opere di nicchia fuori da taste_matrix
+    still_missing = [tt for tt in missing_targets if not by_tt[tt].get("sim_imdbs")]
+    if still_missing:
+        by_dir = defaultdict(list)
+        by_cr = defaultdict(list)
+        meta_cache = {}
+        for tt, it in by_tt.items():
+            dirs, rubs = cd.infer_item_metadata_for_ui(it)
+            crs = {r.get("creator") for r in it.get("recommendations", []) if r.get("creator")}
+            yr = it.get("year") if isinstance(it.get("year"), int) else 0
+            cat = it.get("category") or "movie"
+            meta_cache[tt] = (cat, set(dirs), set(rubs), crs, yr)
+            for d in dirs:
+                by_dir[(cat, d)].append(tt)
+            for c in crs:
+                by_cr[(cat, c)].append(tt)
+
+        for tt in still_missing:
+            cat, dirs, rubs, crs, yr = meta_cache[tt]
+            cand_pool = set()
+            for d in dirs:
+                cand_pool.update(by_dir[(cat, d)])
+            if len(cand_pool) < 30:
+                for c in crs:
+                    cand_pool.update(by_cr[(cat, c)][:150])
+            cand_pool.discard(tt)
+
+            scored_fb = []
+            for c_tt in cand_pool:
+                c_cat, c_dirs, c_rubs, c_crs, c_yr = meta_cache[c_tt]
+                if c_cat != cat:
+                    continue
+                sc = 0.0
+                if dirs & c_dirs:
+                    sc += 6.0
+                sc += len(rubs & c_rubs) * 2.5
+                sc += len(crs & c_crs) * 1.5
+                if yr and c_yr and abs(yr - c_yr) <= 8:
+                    sc += 1.0
+                if sc > 0:
+                    scored_fb.append((sc, len(c_crs), c_tt))
+            scored_fb.sort(reverse=True)
+            by_tt[tt]["sim_imdbs"] = [x[2] for x in scored_fb[:top_k]]
+
 
