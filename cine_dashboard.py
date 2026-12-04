@@ -1598,6 +1598,8 @@ def infer_item_metadata_for_ui(item):
 def generate_html(db_data, watched_imdb, ratings_imdb):
     items_out = []
     for item_id, item in db_data["items"].items():
+        if item.get("category", "movie") not in ("movie", "show"):
+            continue
         copy_it = dict(item)
         imdb_key = item.get("imdb_id") or item_id
         copy_it["watched"] = imdb_key in watched_imdb
@@ -1654,6 +1656,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
             rc = {"creator": r.get("creator", "Federico Frusciante")}
             if r.get("external_rec_url"):
                 rc["external_rec_url"] = r["external_rec_url"]
+                if r.get("timestamp") and rc["creator"] in ("Criticker", "MovieLens"):
+                    rc["timestamp"] = r["timestamp"]
             else:
                 if r.get("video_id"):
                     rc["video_id"] = r["video_id"]
@@ -1692,9 +1696,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         ("e", "https://www.rogerebert.com/reviews/"),
         ("s", "https://www.scaruffi.com/"),
         ("w", "https://watchnow.trakt.tv/watchnow/"),
-        ("p", "https://open.spotify.com/search/"),
-        ("m", "https://music.apple.com/ch/album/"),
-        ("z", "https://is1-ssl.mzstatic.com/image/thumb/"),
+        ("c", "https://www.criticker.com/?st=movies&h="),
+        ("l", "https://movielens.org/movies?q="),
         ("n", "https://www.netflix.com/title/"),
         ("v", "https://www.primevideo.com/"),
         ("d", "https://www.disneyplus.com/"),
@@ -1707,6 +1710,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         "Francesco Alò",
         "I Criticoni",
         "Mr. Marra",
+        "Criticker",
+        "MovieLens",
     ]
     cr_idx = {c: idx for idx, c in enumerate(cr_list)}
     key_map = {
@@ -1723,9 +1728,9 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         "it_flatrate": "it",
         "no_flatrate": "no",
         "external_url": "u",
-        "apple_url": "au",
         "watched": "w",
         "my_rating": "mr",
+        "personal_score": "ps",
         "recommendations": "r",
     }
 
@@ -1750,7 +1755,10 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         for r in recs:
             c_val = cr_idx.get(r.get("creator", ""), r.get("creator", ""))
             if r.get("external_rec_url"):
-                packed_r.append([c_val, 1, _shorten_url(r["external_rec_url"])])
+                ext_e = [c_val, 1, _shorten_url(r["external_rec_url"])]
+                if r.get("timestamp"):
+                    ext_e.append(r["timestamp"])
+                packed_r.append(ext_e)
             else:
                 entry = [
                     c_val,
@@ -1796,7 +1804,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="180x180" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<title>Momo Vault 🇨🇭 — Cinema, Musica & Libri</title>
+<title>Momo Vault 🇨🇭 — Cinema & Serie TV</title>
 <style>
   :root {{
     --bg: #0f1014;
@@ -1946,6 +1954,23 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
   .cine-chip[data-cr="I Criticoni"].active {{ background: rgba(16, 185, 129, 0.22); border-color: #10b981; color: #a7f3d0; }}
   .cine-chip[data-cr="Francesco Alò"].active {{ background: rgba(6, 182, 212, 0.22); border-color: #06b6d4; color: #a5f3fc; }}
   .cine-chip[data-cr="Roger Ebert"].active {{ background: rgba(245, 197, 24, 0.22); border-color: #f5c518; color: #fde68a; }}
+  .cine-chip[data-cr="Criticker"].active {{ background: rgba(236, 72, 153, 0.22); border-color: #ec4899; color: #fbcfe8; }}
+  .cine-chip[data-cr="MovieLens"].active {{ background: rgba(99, 102, 241, 0.24); border-color: #6366f1; color: #c7d2fe; }}
+  .adv-drawer {{
+    display: none;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    max-width: 1480px;
+    margin: 8px auto 0;
+    padding: 10px 12px;
+    background: #12141a;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }}
+  .adv-drawer.open {{
+    display: flex;
+  }}
   .seg-ctrl {{
     display: inline-flex;
     background: #0d0f14;
@@ -2275,6 +2300,18 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
     color: #fcd34d;
   }}
   .cr-pill.ebert:hover {{ background: #f59e0b; color: #000; }}
+  .cr-pill.criticker {{
+    background: rgba(236, 72, 153, 0.16);
+    border-color: rgba(236, 72, 153, 0.55);
+    color: #f9a8d4;
+  }}
+  .cr-pill.criticker:hover {{ background: #ec4899; color: #fff; }}
+  .cr-pill.movielens {{
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(99, 102, 241, 0.55);
+    color: #a5b4fc;
+  }}
+  .cr-pill.movielens:hover {{ background: #6366f1; color: #fff; }}
 
   .cr-dropdown {{
     position: relative;
@@ -2613,44 +2650,19 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
       <div class="tabs">
         <button class="tab-btn active" data-cat="movie" id="tabMovie">🎬 Film</button>
         <button class="tab-btn" data-cat="show" id="tabShow">📺 Serie TV</button>
-        <button class="tab-btn" data-cat="music" id="tabMusic">🎵 Musica & Dischi</button>
-        <button class="tab-btn" data-cat="book" id="tabBook">📚 Libri</button>
       </div>
     </div>
 
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <input type="search" id="searchInput" placeholder="🔍 Cerca titolo, regista, attore, anno...">
-      <button class="action-btn purple" id="btnRoulette" title="Pesca un film a caso tra i filtri attivi non ancora visto!">🎲 Cosa Guardo Stasera?</button>
+      <input type="search" id="searchInput" placeholder="🔍 Cerca titolo, attore, anno...">
     </div>
 
     <div class="stats-pills" id="statsPills"></div>
   </div>
 
+  <!-- Barra principale essenziale e pulita -->
   <div class="filters-bar">
-    <!-- Gruppo 1: Barra interattiva Cinefili -->
-    <div class="filter-group" id="cinefiliBar">
-      <span class="filter-group-label">🎙️ Cinefili</span>
-      <button class="cine-chip active" data-cr="ALL" onclick="selectCreatorChip('ALL')">Tutti</button>
-      <button class="cine-chip" data-cr="Federico Frusciante" onclick="selectCreatorChip('Federico Frusciante')">🔴 Frusciante</button>
-      <button class="cine-chip" data-cr="Victorlaszlo88" onclick="selectCreatorChip('Victorlaszlo88')">🔵 Laszlo</button>
-      <button class="cine-chip" data-cr="Francesco Alò" onclick="selectCreatorChip('Francesco Alò')">🩵 Alò</button>
-      <button class="cine-chip" data-cr="Piero Scaruffi" onclick="selectCreatorChip('Piero Scaruffi')">🟣 Scaruffi</button>
-      <button class="cine-chip" data-cr="Roger Ebert" onclick="selectCreatorChip('Roger Ebert')">🟡 Ebert</button>
-      <button class="cine-chip" data-cr="Mr. Marra" onclick="selectCreatorChip('Mr. Marra')">🟠 Marra</button>
-      <button class="cine-chip" data-cr="I Criticoni" onclick="selectCreatorChip('I Criticoni')">🟢 Criticoni</button>
-      <button class="action-btn gold" id="btnCreatorMode" style="display:none" onclick="toggleCreatorMatchMode()" title="Scegli se vedere i film consigliati da TUTTI i cinefili selezionati (In Comune) o da ALMENO UNO (Unione)">🔗 In Comune (AND)</button>
-      <button class="toggle-btn" id="btnMultiCreator" title="Mostra solo opere consigliate da almeno 2 cinefili diversi!">🤝 2+ Consenso</button>
-      <select id="creatorFilter" style="display:none"><option value="ALL">Tutti</option></select>
-    </div>
-
-    <!-- Gruppo 2: Streaming (Paese CH/IT/NO + Piattaforma) -->
     <div class="filter-group" id="streamingGroup">
-      <div class="seg-ctrl" id="countrySeg">
-        <button class="seg-btn active" data-c="CH" onclick="setStreamCountry('CH')">🇨🇭 CH</button>
-        <button class="seg-btn" data-c="IT" onclick="setStreamCountry('IT')">🇮🇹 IT</button>
-        <button class="seg-btn" data-c="NO" onclick="setStreamCountry('NO')">🇳🇴 NO</button>
-      </div>
-      <button class="action-btn gold" id="btnCountry" style="display:none">🇨🇭</button>
       <button class="toggle-btn" id="btnOnlyCh">⚡ Solo Streaming</button>
       <button type="button" class="prov-trigger-btn" id="provTriggerBtn" onclick="openProvModal()">
         <span id="provTriggerLabel">📺 Piattaforme (Tutte)</span>
@@ -2661,7 +2673,6 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
       </select>
     </div>
 
-    <!-- Gruppo 3: Trakt, Epoca & Ordinamento -->
     <div class="filter-group">
       <div class="seg-ctrl" id="watchedSeg">
         <button class="seg-btn active" data-w="ALL" onclick="setWatchedMode('ALL')">Tutti</button>
@@ -2673,6 +2684,37 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         <option value="UNWATCHED">Solo Da Vedere</option>
         <option value="WATCHED">Già Visti su Trakt</option>
       </select>
+      <button class="action-btn purple" id="btnRoulette" title="Pesca un film non ancora visto tra i filtri attivi!">🎲 Stasera</button>
+      <button type="button" class="toggle-btn" id="btnAdvFilters" onclick="toggleAdvDrawer()">⚙️ Filtri</button>
+    </div>
+  </div>
+
+  <!-- Cassetto Filtri Avanzati a comparsa (chiuso di default per massima pulizia) -->
+  <div class="adv-drawer" id="advDrawer">
+    <div class="filter-group" id="cinefiliBar" style="border:none;padding:0;background:transparent;">
+      <span class="filter-group-label">🎙️ Fonti</span>
+      <button class="cine-chip active" data-cr="ALL" onclick="selectCreatorChip('ALL')">Tutti</button>
+      <button class="cine-chip" data-cr="Criticker" onclick="selectCreatorChip('Criticker')">🎯 Criticker</button>
+      <button class="cine-chip" data-cr="MovieLens" onclick="selectCreatorChip('MovieLens')">🧠 MovieLens</button>
+      <button class="cine-chip" data-cr="Federico Frusciante" onclick="selectCreatorChip('Federico Frusciante')">🔴 Frusciante</button>
+      <button class="cine-chip" data-cr="Victorlaszlo88" onclick="selectCreatorChip('Victorlaszlo88')">🔵 Laszlo</button>
+      <button class="cine-chip" data-cr="Francesco Alò" onclick="selectCreatorChip('Francesco Alò')">🩵 Alò</button>
+      <button class="cine-chip" data-cr="Piero Scaruffi" onclick="selectCreatorChip('Piero Scaruffi')">🟣 Scaruffi</button>
+      <button class="cine-chip" data-cr="Roger Ebert" onclick="selectCreatorChip('Roger Ebert')">🟡 Ebert</button>
+      <button class="cine-chip" data-cr="Mr. Marra" onclick="selectCreatorChip('Mr. Marra')">🟠 Marra</button>
+      <button class="cine-chip" data-cr="I Criticoni" onclick="selectCreatorChip('I Criticoni')">🟢 Criticoni</button>
+      <button class="action-btn gold" id="btnCreatorMode" style="display:none" onclick="toggleCreatorMatchMode()" title="In Comune (AND) o Unione (OR)">🔗 In Comune (AND)</button>
+      <button class="toggle-btn" id="btnMultiCreator" title="Mostra opere consigliate da più fonti!">🤝 2+ Consenso</button>
+      <select id="creatorFilter" style="display:none"><option value="ALL">Tutti</option></select>
+    </div>
+
+    <div class="filter-group" style="border:none;padding:0;background:transparent;">
+      <div class="seg-ctrl" id="countrySeg">
+        <button class="seg-btn active" data-c="CH" onclick="setStreamCountry('CH')">🇨🇭 CH</button>
+        <button class="seg-btn" data-c="IT" onclick="setStreamCountry('IT')">🇮🇹 IT</button>
+        <button class="seg-btn" data-c="NO" onclick="setStreamCountry('NO')">🇳🇴 NO</button>
+      </div>
+      <button class="action-btn gold" id="btnCountry" style="display:none">🇨🇭</button>
       <select id="directorFilter">
         <option value="ALL">🎬 Tutti i Registi</option>
       </select>
@@ -2683,7 +2725,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         <option value="ALL">🕰️ Tutte le Epoche</option>
       </select>
       <select id="sortFilter">
-        <option value="CONSENSUS">🤝 Ordina: Consenso Cinefili</option>
+        <option value="PERSONAL">🎯 Ordina: Affinità & Consenso</option>
+        <option value="CONSENSUS">🤝 Ordina: Consenso Fonti</option>
         <option value="YEAR_DESC">📅 Anno (Recenti → Storici)</option>
         <option value="YEAR_ASC">🏛️ Anno (Storici → Recenti)</option>
         <option value="TITLE_ASC">🔤 Titolo (A → Z)</option>
@@ -2724,20 +2767,23 @@ const ITEMS = (() => {{
     e: 'https://www.rogerebert.com/reviews/',
     s: 'https://www.scaruffi.com/',
     w: 'https://watchnow.trakt.tv/watchnow/',
-    p: 'https://open.spotify.com/search/',
-    m: 'https://music.apple.com/ch/album/',
-    z: 'https://is1-ssl.mzstatic.com/image/thumb/',
+    c: 'https://www.criticker.com/?st=movies&h=',
+    l: 'https://movielens.org/movies?q=',
     n: 'https://www.netflix.com/title/',
     v: 'https://www.primevideo.com/',
     d: 'https://www.disneyplus.com/',
   }};
-  const CRS = ['Federico Frusciante','Roger Ebert','Piero Scaruffi','Victorlaszlo88','Francesco Alò','I Criticoni','Mr. Marra'];
-  const KMAP = {{t:'it_title',o:'orig_title',i:'imdb_id',y:'year',g:'category',m:'media_type',c:'cast',p:'poster_url',d:'directors',ch:'ch_flatrate',it:'it_flatrate',no:'no_flatrate',u:'external_url',au:'apple_url',w:'watched',mr:'my_rating',r:'recommendations'}};
+  const CRS = ['Federico Frusciante','Roger Ebert','Piero Scaruffi','Victorlaszlo88','Francesco Alò','I Criticoni','Mr. Marra','Criticker','MovieLens'];
+  const KMAP = {{t:'it_title',o:'orig_title',i:'imdb_id',y:'year',g:'category',m:'media_type',c:'cast',p:'poster_url',d:'directors',ch:'ch_flatrate',it:'it_flatrate',no:'no_flatrate',u:'external_url',w:'watched',mr:'my_rating',ps:'personal_score',r:'recommendations'}};
   const expU = (u) => (typeof u === 'string' && u.charCodeAt(0) === 94 && PFX[u[1]]) ? PFX[u[1]] + u.slice(2) : u;
   const expOff = (arr) => arr.map(x => ({{ name: x[0], link: expU(x[1] || '') }}));
   const expRec = (arr) => arr.map(x => {{
     const cr = typeof x[0] === 'number' ? CRS[x[0]] : x[0];
-    if (x[1] === 1) return {{ creator: cr, external_rec_url: expU(x[2]) }};
+    if (x[1] === 1) {{
+      const rc = {{ creator: cr, external_rec_url: expU(x[2]) }};
+      if (x[3]) rc.timestamp = x[3];
+      return rc;
+    }}
     const rc = {{ creator: cr }};
     if (x[2]) rc.video_id = x[2];
     if (x[3]) rc.video_title = x[3];
@@ -2841,8 +2887,24 @@ ITEMS.forEach(m => {{
 
 document.getElementById('tabMovie').textContent = `🎬 Film (${{counts.movie || 0}})`;
 document.getElementById('tabShow').textContent = `📺 Serie TV (${{counts.show || 0}})`;
-document.getElementById('tabMusic').textContent = `🎵 Musica & Dischi (${{counts.music || 0}})`;
-document.getElementById('tabBook').textContent = `📚 Libri (${{counts.book || 0}})`;
+
+window.toggleAdvDrawer = function() {{
+  const dr = document.getElementById('advDrawer');
+  const btn = document.getElementById('btnAdvFilters');
+  if (!dr) return;
+  const open = dr.classList.toggle('open');
+  if (btn) btn.classList.toggle('active', open || countAdvActive() > 0);
+}};
+function countAdvActive() {{
+  let n = 0;
+  if (selectedCreators.size > 0) n += selectedCreators.size;
+  if (minConsensus >= 2) n++;
+  if (directorFilter.value !== 'ALL') n++;
+  if (rubricaFilter.value !== 'ALL') n++;
+  if (decadeFilter.value !== 'ALL') n++;
+  if (streamCountry !== 'CH') n++;
+  return n;
+}}
 
 Object.entries(creatorsMap).sort((a,b) => b[1] - a[1]).forEach(([c, cnt]) => {{
   const opt = document.createElement('option');
@@ -3092,11 +3154,18 @@ window.resetAllFilters = function() {{
 let roulettePick = null;
 window.clearRoulettePick = function() {{
   roulettePick = null;
-  btnRoulette.textContent = '🎲 Cosa Guardo Stasera?';
+  btnRoulette.textContent = '🎲 Stasera';
   render();
 }};
 
 function renderActiveFiltersBar() {{
+  const advBtn = document.getElementById('btnAdvFilters');
+  if (advBtn) {{
+    const advN = countAdvActive();
+    advBtn.textContent = advN > 0 ? `⚙️ Filtri (${{advN}})` : '⚙️ Filtri';
+    const drOpen = document.getElementById('advDrawer')?.classList.contains('open');
+    advBtn.classList.toggle('active', Boolean(drOpen || advN > 0));
+  }}
   const bar = document.getElementById('activeFiltersBar');
   const tags = [];
   if (roulettePick) {{
@@ -3256,6 +3325,11 @@ function getFilteredItems() {{
   }});
 
   filtered.sort((a, b) => {{
+    if (sortMode === 'PERSONAL') {{
+      const sa = (a.personal_score || 0) + (a.creator_count || 1) * 14;
+      const sb = (b.personal_score || 0) + (b.creator_count || 1) * 14;
+      return sb - sa || (b.year || 0) - (a.year || 0);
+    }}
     if (sortMode === 'CONSENSUS') return (b.creator_count || 1) - (a.creator_count || 1) || (b.year || 0) - (a.year || 0);
     if (sortMode === 'YEAR_DESC') return (b.year || 0) - (a.year || 0);
     if (sortMode === 'YEAR_ASC') return (a.year || 9999) - (b.year || 9999);
@@ -3272,6 +3346,7 @@ let renderedCount = 0;
 const PAGE_SIZE = 120;
 
 function renderCardHtml(m) {{
+    const isWatched = Boolean(m.watched);
     const sameTitle = m.it_title.toLowerCase() === (m.orig_title || '').toLowerCase();
     const subLine = [m.year, (!sameTitle && m.orig_title) ? m.orig_title : ''].filter(Boolean).join(' • ');
     const flag = getCountryFlag();
@@ -3279,77 +3354,81 @@ function renderCardHtml(m) {{
       `<a class="ch-pill" href="${{p.link || '#'}}" target="_blank" rel="noopener">${{flag}} ${{p.name}}</a>`
     ).join('');
 
-    const dirBadges = (m.directors || []).map(d =>
-      `<span class="dir-badge" onclick="selectDirector('${{d.replace(/'/g, "\\'")}}')">🎬 ${{d}}</span>`
-    ).join(' ');
+    // Zero-Bias: mostra regista e chi ha consigliato il film (critici + MovieLens + Criticker) SOLO dopo che è stato visto!
+    const dirBadges = isWatched
+      ? (m.directors || []).map(d =>
+          `<span class="dir-badge" onclick="selectDirector('${{d.replace(/'/g, "\\'")}}')">🎬 ${{d}}</span>`
+        ).join(' ')
+      : '';
 
-    const byCreator = {{}};
-    (m.recommendations || []).forEach(r => {{
-      const cr = r.creator || 'Federico Frusciante';
-      if (!byCreator[cr]) byCreator[cr] = [];
-      byCreator[cr].push(r);
-    }});
+    let recButtons = '';
+    if (isWatched) {{
+      const byCreator = {{}};
+      (m.recommendations || []).forEach(r => {{
+        const cr = r.creator || 'Federico Frusciante';
+        if (!byCreator[cr]) byCreator[cr] = [];
+        byCreator[cr].push(r);
+      }});
 
-    const recButtons = Object.entries(byCreator).map(([cr, rList]) => {{
-      let pillClass = 'cr-pill';
-      let shortCr = 'Frusciante';
-      let icon = '▶';
-      if (cr === 'Piero Scaruffi') {{ pillClass += ' scaruffi'; shortCr = 'Scaruffi'; icon = '📖'; }}
-      else if (cr === 'Victorlaszlo88') {{ pillClass += ' victor'; shortCr = 'Laszlo'; }}
-      else if (cr === 'Mr. Marra') {{ pillClass += ' marra'; shortCr = 'Marra'; }}
-      else if (cr === 'I Criticoni') {{ pillClass += ' criticoni'; shortCr = 'Criticoni'; }}
-      else if (cr === 'Francesco Alò') {{ pillClass += ' alo'; shortCr = 'Alò'; }}
-      else if (cr === 'Roger Ebert') {{ pillClass += ' ebert'; shortCr = 'Ebert'; icon = '👍'; }}
+      recButtons = Object.entries(byCreator).map(([cr, rList]) => {{
+        let pillClass = 'cr-pill';
+        let shortCr = 'Frusciante';
+        let icon = '▶';
+        if (cr === 'Piero Scaruffi') {{ pillClass += ' scaruffi'; shortCr = 'Scaruffi'; icon = '📖'; }}
+        else if (cr === 'Victorlaszlo88') {{ pillClass += ' victor'; shortCr = 'Laszlo'; }}
+        else if (cr === 'Mr. Marra') {{ pillClass += ' marra'; shortCr = 'Marra'; }}
+        else if (cr === 'I Criticoni') {{ pillClass += ' criticoni'; shortCr = 'Criticoni'; }}
+        else if (cr === 'Francesco Alò') {{ pillClass += ' alo'; shortCr = 'Alò'; }}
+        else if (cr === 'Roger Ebert') {{ pillClass += ' ebert'; shortCr = 'Ebert'; icon = '👍'; }}
+        else if (cr === 'Criticker') {{ pillClass += ' criticker'; shortCr = 'Criticker'; icon = '🎯'; }}
+        else if (cr === 'MovieLens') {{ pillClass += ' movielens'; shortCr = 'MovieLens'; icon = '🧠'; }}
 
-      if (rList.length === 1) {{
-        const r = rList[0];
-        const href = r.external_rec_url
-          ? r.external_rec_url
-          : `https://youtu.be/${{r.video_id}}?t=${{r.seconds || 0}}s`;
-        const showTs = r.timestamp && r.timestamp !== '00:00' && cr !== 'Piero Scaruffi' && cr !== 'Roger Ebert' && !String(r.timestamp).startsWith('★');
-        const tsBadge = showTs ? ` <span style="opacity:0.8">${{r.timestamp}}</span>` : '';
-        const tipTitle = (cr === 'Piero Scaruffi' || cr === 'Roger Ebert') ? `Consigliato da ${{cr}}` : (r.video_title || '');
-        return `<a class="${{pillClass}}" href="${{href}}" target="_blank" rel="noopener" title="${{tipTitle}}">
-          ${{icon}} ${{shortCr}}${{tsBadge}}
-        </a>`;
-      }}
+        if (rList.length === 1) {{
+          const r = rList[0];
+          const href = r.external_rec_url
+            ? r.external_rec_url
+            : `https://youtu.be/${{r.video_id}}?t=${{r.seconds || 0}}s`;
+          const isAlgo = (cr === 'Criticker' || cr === 'MovieLens');
+          const showTs = r.timestamp && r.timestamp !== '00:00' && (isAlgo || (cr !== 'Piero Scaruffi' && cr !== 'Roger Ebert' && !String(r.timestamp).startsWith('★')));
+          const tsBadge = showTs ? ` <span style="opacity:0.9">${{r.timestamp}}</span>` : '';
+          const tipTitle = isAlgo ? `Predizione personale ${{cr}}: ${{r.timestamp || ''}}` : ((cr === 'Piero Scaruffi' || cr === 'Roger Ebert') ? `Consigliato da ${{cr}}` : (r.video_title || ''));
+          return `<a class="${{pillClass}}" href="${{href}}" target="_blank" rel="noopener" title="${{tipTitle}}">
+            ${{icon}} ${{shortCr}}${{tsBadge}}
+          </a>`;
+        }}
 
-      const menuItems = rList.map(r => {{
-        const href = r.external_rec_url
-          ? r.external_rec_url
-          : `https://youtu.be/${{r.video_id}}?t=${{r.seconds || 0}}s`;
-        const cleanVT = (r.video_title || '')
-          .replace(/^Federico Frusciante\s*[:\-]\s*/i, '')
-          .replace(/^Le Monografie di Frusciante\s*[:\-]\s*/i, 'Monografia: ')
-          .replace(/^I Consigli (?:Musicali|Letterari|di) (?:Frusciante)?\s*[:\-]?\s*/i, 'Consigli: ')
-          .replace(/^Patreon\s*:\s*/i, 'Patreon: ');
-        return `<a class="cr-menu-item" href="${{href}}" target="_blank" rel="noopener" title="${{r.video_title}}">
-          <span>▶ ${{cleanVT.slice(0, 26)}}</span>
-          <span style="color:var(--muted)">${{r.timestamp || ''}}</span>
-        </a>`;
+        const menuItems = rList.map(r => {{
+          const href = r.external_rec_url
+            ? r.external_rec_url
+            : `https://youtu.be/${{r.video_id}}?t=${{r.seconds || 0}}s`;
+          const cleanVT = (r.video_title || '')
+            .replace(/^Federico Frusciante\s*[:\-]\s*/i, '')
+            .replace(/^Le Monografie di Frusciante\s*[:\-]\s*/i, 'Monografia: ')
+            .replace(/^I Consigli (?:Musicali|Letterari|di) (?:Frusciante)?\s*[:\-]?\s*/i, 'Consigli: ')
+            .replace(/^Patreon\s*:\s*/i, 'Patreon: ');
+          return `<a class="cr-menu-item" href="${{href}}" target="_blank" rel="noopener" title="${{r.video_title}}">
+            <span>▶ ${{cleanVT.slice(0, 26)}}</span>
+            <span style="color:var(--muted)">${{r.timestamp || ''}}</span>
+          </a>`;
+        }}).join('');
+
+        return `<div class="cr-dropdown">
+          <span class="${{pillClass}}" onclick="toggleCrMenu(event, this)">
+            ${{icon}} ${{shortCr}} ▾
+          </span>
+          <div class="cr-menu">${{menuItems}}</div>
+        </div>`;
       }}).join('');
+    }}
 
-      return `<div class="cr-dropdown">
-        <span class="${{pillClass}}" onclick="toggleCrMenu(event, this)">
-          ${{icon}} ${{shortCr}} ▾
-        </span>
-        <div class="cr-menu">${{menuItems}}</div>
-      </div>`;
-    }}).join('');
-
-    let extLabel = 'Apri su Trakt ↗';
-    if (m.category === 'music') extLabel = '🎵 Ascolta su Spotify ↗';
-    if (m.category === 'book') extLabel = '📚 Scheda Libro ↗';
+    const extLabel = 'Apri su Trakt ↗';
     const extUrl = m.external_url || (m.imdb_id ? `https://app.trakt.tv/${{(m.category === 'show' || m.media_type === 'show') ? 'shows' : 'movies'}}/${{m.imdb_id}}` : '');
-
-    const leftRibbon = '';
 
     return `
       <div class="card">
-        <div class="poster-wrap ${{m.category === 'music' ? 'square' : ''}}">
+        <div class="poster-wrap">
           ${{m.poster_url ? `<img src="${{m.poster_url}}" alt="${{m.it_title}}" loading="lazy">` : ''}}
-          ${{m.watched ? `<span class="watched-ribbon">✓ VISTO</span>` : ''}}
-          ${{leftRibbon}}
+          ${{isWatched ? `<span class="watched-ribbon">✓ VISTO</span>` : ''}}
           <div class="ch-strip">${{chBadges}}</div>
         </div>
         <div class="card-body">
@@ -3357,11 +3436,10 @@ function renderCardHtml(m) {{
           <div class="movie-sub">${{subLine}}</div>
           ${{dirBadges ? `<div>${{dirBadges}}</div>` : ''}}
           ${{m.cast ? `<div class="movie-sub">${{m.cast}}</div>` : ''}}
-          <div class="rec-list">${{recButtons}}</div>
-          <div class="card-links">
+          ${{recButtons ? `<div class="rec-list">${{recButtons}}</div>` : ''}}
+          <div class="card-links" style="${{!recButtons ? 'margin-top:auto;' : ''}}">
             ${{extUrl ? `<a href="${{extUrl}}" target="_blank" rel="noopener">${{extLabel}}</a>` : ''}}
             ${{m.imdb_id ? `<a href="https://www.imdb.com/title/${{m.imdb_id}}/" target="_blank" rel="noopener">IMDb ↗</a>` : ''}}
-            ${{m.apple_url ? `<a href="${{m.apple_url}}" target="_blank" rel="noopener">Apple Music ↗</a>` : ''}}
           </div>
         </div>
       </div>
@@ -3378,7 +3456,7 @@ function appendNextBatch() {{
 function render(keepRoulette = false) {{
   if (keepRoulette !== true && roulettePick) {{
     roulettePick = null;
-    btnRoulette.textContent = '🎲 Cosa Guardo Stasera?';
+    btnRoulette.textContent = '🎲 Stasera';
   }}
   renderActiveFiltersBar();
   const isVideo = activeCategory === 'movie' || activeCategory === 'show';

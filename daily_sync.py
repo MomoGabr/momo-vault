@@ -15,6 +15,7 @@ import requests
 
 import cine_dashboard as cd
 import multi_creator_scanner as mcs
+import personal_recommender as pr
 
 ALL_CHANNELS = [
     ("Federico Frusciante", "UCeiW1AdgyfDyW5wPLjZqH2Q"),
@@ -40,7 +41,8 @@ def today_ch_str():
 
 
 def clean_md_link_text(text):
-    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    t = html.unescape(str(text or ""))
+    t = re.sub(r"\s+", " ", t).strip()
     return t.replace("|", "·").replace("[", "(").replace("]", ")")
 
 
@@ -53,12 +55,6 @@ def format_work_title(item):
     cat = item.get("category") or "movie"
     title = item.get("it_title") or item.get("title") or item.get("raw_title") or "Opera"
     year = item.get("year")
-    if cat == "music":
-        artist = (item.get("orig_title") or "").strip()
-        base = f"🎵 {artist} — {title}" if artist and artist.lower() != title.lower() else f"🎵 {title}"
-        return f"{base} ({year})" if year else base
-    if cat == "book":
-        return f"📖 {title} ({year})" if year else f"📖 {title}"
     is_show = cat == "show" or item.get("media_type") == "show"
     suffix = " 📺" if is_show else ""
     return f"{title} ({year}){suffix}" if year else f"{title}{suffix}"
@@ -200,7 +196,7 @@ def sync_latest_rogerebert_feed(db_data, headers, ch_map, daily_log=None):
                 for link, raw_t, star_cls in cards:
                     stars = 0.5 if star_cls == "star5" else int(star_cls.replace("star", "")) / 10.0
                     if stars >= 3.0:
-                        candidate_links.append((link.strip().rstrip("/"), raw_t.strip(), stars, False))
+                        candidate_links.append((link.strip().rstrip("/"), html.unescape(raw_t).strip(), stars, False))
         except Exception:
             pass
 
@@ -423,140 +419,6 @@ def sync_latest_scaruffi_cinema(db_data, headers, ch_map, daily_log=None):
     db_data["processed_videos"] = list(processed_set)
 
 
-def sync_latest_scaruffi_music(db_data, daily_log=None):
-    """
-    Controlla https://www.scaruffi.com/ratings/20.html e cdreview/2025-2026-new.html
-    per nuovi album musicali con voto >= 7.5/10 aggiunti da Piero Scaruffi.
-    """
-    if daily_log is None:
-        daily_log = []
-    processed_set = set(db_data.get("processed_videos", []))
-    candidates = []
-    seen_keys = set()
-    ua_hdrs = {"User-Agent": "Mozilla/5.0"}
-
-    # 1. Lista decennale ufficiale ratings/20.html (sezioni >= 7.5/10, anni >= 2025)
-    try:
-        r20 = requests.get("https://www.scaruffi.com/ratings/20.html", headers=ua_hdrs, timeout=12)
-        if r20.status_code == 200:
-            cur_score = 0.0
-            for ln in r20.text.splitlines():
-                ms = re.search(r"([0-9]+(?:\.[05])?)/10", ln)
-                if ms:
-                    cur_score = float(ms.group(1))
-                if cur_score >= 7.5:
-                    ma = re.search(
-                        r"<a\s+href=([^>\s\"']+)[^>]*>\s*(.*?)\s*</a>\s*:\s*<b>\s*(.*?)\s*</b>(?:\s*\((\d{4})\))?",
-                        ln,
-                        re.I,
-                    )
-                    if ma:
-                        yr = int(ma.group(4)) if ma.group(4) else 2026
-                        if yr < 2025:
-                            continue
-                        href = ma.group(1).strip("\"'").lstrip("./")
-                        if href.startswith("../"):
-                            href = href[3:]
-                        artist = re.sub(r"<.*?>", "", ma.group(2)).strip()
-                        album = re.sub(r"<.*?>", "", ma.group(3)).strip()
-                        slug = re.sub(r"\W+", "", f"{artist}_{album}".lower())
-                        if slug and slug not in seen_keys:
-                            seen_keys.add(slug)
-                            link = href if href.startswith("http") else f"https://www.scaruffi.com/{href}"
-                            candidates.append((f"scaruffi_mus_{slug}", artist, album, yr, link, f"{cur_score:g}"))
-    except Exception:
-        pass
-
-    # 2. Pagine annuali cdreview/2025.html, 2026.html e new.html (tabella con colonna voto X/10)
-    for page_slug, def_yr in (("2026.html", 2026), ("2025.html", 2025), ("new.html", None)):
-        u = f"https://www.scaruffi.com/cdreview/{page_slug}"
-        try:
-            rc = requests.get(u, headers=ua_hdrs, timeout=12)
-            if rc.status_code != 200:
-                continue
-            for ln in rc.text.splitlines():
-                m = re.search(
-                    r"<td[^>]*>\s*<a\s+href=([^>\s\"']+)[^>]*>.*?<font[^>]*>\s*(.*?)\s*</font>.*?<td[^>]*>.*?<b>\s*(.*?)\s*</b>.*?([0-9]+(?:\.[0-9]+)?)/10",
-                    ln,
-                    re.I,
-                )
-                if not m:
-                    continue
-                sc = float(m.group(4))
-                if sc < 7.5:
-                    continue
-                href = m.group(1).strip("\"'")
-                if href.startswith("../"):
-                    href = href[3:]
-                artist = re.sub(r"<.*?>", "", m.group(2)).strip()
-                album = re.sub(r"<.*?>", "", m.group(3)).strip()
-                slug = re.sub(r"\W+", "", f"{artist}_{album}".lower())
-                if slug and slug not in seen_keys:
-                    seen_keys.add(slug)
-                    link = href if href.startswith("http") else f"https://www.scaruffi.com/{href.lstrip('./')}"
-                    candidates.append((f"scaruffi_mus_{slug}", artist, album, def_yr, link, f"{sc:g}"))
-        except Exception:
-            pass
-
-    new_scar_mus = [c for c in candidates if c[0] not in processed_set]
-    print(f"  • {'Scaruffi Musica':20s}: {len(new_scar_mus)} nuovi dischi >=7.5 da verificare")
-
-    for vid, artist, album, yr, link, score_str in new_scar_mus:
-        processed_set.add(vid)
-        rec = {
-            "creator": "Piero Scaruffi",
-            "video_id": vid,
-            "video_title": f"Piero Scaruffi ({score_str}/10)",
-            "timestamp": "",
-            "seconds": 0,
-            "external_rec_url": link,
-            "mentioned_as": f"{artist} - {album}",
-        }
-        target_key = f"music:{album.lower()}:{artist.lower()}"
-        matched_key = target_key if target_key in db_data["items"] else None
-        if not matched_key:
-            for k, it in db_data["items"].items():
-                if (
-                    it.get("category") == "music"
-                    and (it.get("it_title") or "").lower().strip() == album.lower()
-                    and (it.get("orig_title") or "").lower().strip() == artist.lower()
-                ):
-                    matched_key = k
-                    break
-
-        if matched_key:
-            if not any(r.get("creator") == "Piero Scaruffi" for r in db_data["items"][matched_key].get("recommendations", [])):
-                db_data["items"][matched_key]["recommendations"].append(rec)
-                daily_log.append(
-                    make_log_entry(
-                        "Piero Scaruffi",
-                        format_work_title(db_data["items"][matched_key]),
-                        format_work_url(db_data["items"][matched_key]),
-                        f"🔗 Scheda Scaruffi ({score_str}/10)",
-                        link,
-                    )
-                )
-        else:
-            enr = cd.enrich_music({"raw_title": f"{artist} - {album}", "category": "music"})
-            enr["it_title"] = album
-            enr["orig_title"] = artist
-            enr["year"] = enr.get("year") or yr
-            enr["id"] = target_key
-            enr["recommendations"] = [rec]
-            db_data["items"][target_key] = enr
-            daily_log.append(
-                make_log_entry(
-                    "Piero Scaruffi",
-                    format_work_title(enr),
-                    format_work_url(enr),
-                    f"🔗 Scheda Scaruffi ({score_str}/10)",
-                    link,
-                )
-            )
-
-    db_data["processed_videos"] = list(processed_set)
-
-
 def process_candidate_video(v_entry):
     vid = v_entry["video_id"]
     creator = v_entry["creator"]
@@ -564,7 +426,11 @@ def process_candidate_video(v_entry):
         meta = cd.get_video_metadata(vid)
         if not meta:
             return vid, creator, None, []
-        items = cd.extract_positive_items_from_video(vid, meta, verify_transcripts=True)
+        items = [
+            x
+            for x in cd.extract_positive_items_from_video(vid, meta, verify_transcripts=True)
+            if (x.get("category") or "movie") in ("movie", "show")
+        ]
         return vid, creator, meta, items
     return mcs.process_creator_video(v_entry)
 
@@ -834,6 +700,8 @@ def update_daily_log_file(daily_log, total_items, total_watched, db_items=None, 
     if db_items:
         filtered_existing = []
         for r in existing_rows:
+            if "open.spotify.com" in r.get("work_url", ""):
+                continue
             tt = _extract_imdb_id(r.get("work_url", ""))
             if tt and tt not in by_imdb:
                 continue
@@ -927,24 +795,18 @@ def main():
             processed_set.add(vid)
             for raw in items:
                 raw_cat = raw.get("category") or "movie"
+                if raw_cat not in ("movie", "show"):
+                    continue
                 explicit_yr = raw.get("inferred_year")
                 match_yr = explicit_yr or (
                     raw.get("max_video_year") if len(items) == 1 else None
                 )
-                if raw_cat in ("movie", "show"):
-                    k = mcs.find_matching_movie_key(
-                        db_data["items"],
-                        raw["raw_title"],
-                        target_year=match_yr,
-                        dir_hint=raw.get("director_hint", ""),
-                    )
-                else:
-                    k = None
-                    rt_low = raw["raw_title"].lower().strip()
-                    for cand_k, cand_it in db_data["items"].items():
-                        if cand_it.get("category") == raw_cat and (cand_it.get("it_title") or "").lower().strip() == rt_low:
-                            k = cand_k
-                            break
+                k = mcs.find_matching_movie_key(
+                    db_data["items"],
+                    raw["raw_title"],
+                    target_year=match_yr,
+                    dir_hint=raw.get("director_hint", ""),
+                )
                 rec = {
                     "creator": creator,
                     "video_id": vid,
@@ -1007,7 +869,14 @@ def main():
 
     sync_latest_rogerebert_feed(db_data, headers, ch_map, daily_log)
     sync_latest_scaruffi_cinema(db_data, headers, ch_map, daily_log)
-    sync_latest_scaruffi_music(db_data, daily_log)
+
+    # Ogni domenica aggiorna anche il pool di cinefili Trakt per catturare le uscite più recenti
+    if datetime.now(ZoneInfo("Europe/Zurich")).weekday() == 6:
+        pr.refresh_weekly_trakt_pool(db_data, headers, max_new_users=20)
+
+    # Ricalcola ogni giorno i punteggi personali MovieLens (>=3.5★) e Criticker (PSI >=70) sui voti Trakt di Momo
+    pr.sync_personal_recommendations_to_db(db_data, ratings_imdb, max_new_jw=120)
+
     refresh_rolling_streaming_batch(db_data, batch_size=180)
     cd.save_db(db_data)
     cd.generate_html(db_data, watched_imdb, ratings_imdb)
