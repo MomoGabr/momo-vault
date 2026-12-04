@@ -1238,12 +1238,30 @@ def enrich_movie(item, headers, ch_sources_map, check_ch=True):
         )
 
     cat_out = "show" if media_type == "shows" else "movie"
+    runtime = item.get("runtime")
+    genres = item.get("genres") or []
+    if imdb_id and (not runtime or not genres):
+        try:
+            r_ext = requests.get(
+                f"https://api.trakt.tv/{'shows' if cat_out == 'show' else 'movies'}/{imdb_id}?extended=full",
+                headers={"trakt-api-version": "2", "trakt-api-key": DEFAULT_TRAKT_CLIENT_ID},
+                timeout=7,
+            )
+            if r_ext.status_code == 200:
+                ej = r_ext.json()
+                if not runtime and isinstance(ej.get("runtime"), int) and 15 <= ej["runtime"] <= 600:
+                    runtime = ej["runtime"]
+                if not genres and ej.get("genres"):
+                    genres = [g.title() for g in ej["genres"][:3]]
+        except Exception:
+            pass
+
     final_id = (
         f"{cat_out}:{title.lower()}:{imdb_id}"
         if imdb_id
         else f"{cat_out}:{title.lower()}:{'classic' if is_classic else (year or 'any')}"
     )
-    return {
+    res_obj = {
         "id": final_id,
         "imdb_id": imdb_id,
         "category": cat_out,
@@ -1260,6 +1278,11 @@ def enrich_movie(item, headers, ch_sources_map, check_ch=True):
         if imdb_id
         else "",
     }
+    if runtime:
+        res_obj["runtime"] = runtime
+    if genres:
+        res_obj["genres"] = genres
+    return res_obj
 
 
 def enrich_music(item):
@@ -1649,6 +1672,10 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
             copy_it.pop("my_rating", None)
         if not copy_it.get("watched"):
             copy_it.pop("watched", None)
+        if not copy_it.get("runtime"):
+            copy_it.pop("runtime", None)
+        if not copy_it.get("genres"):
+            copy_it.pop("genres", None)
         if copy_it.get("imdb_id") and copy_it.get("category") in ("movie", "show"):
             copy_it.pop("external_url", None)
         slim_recs = []
@@ -1723,6 +1750,13 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         "MovieLens",
     ]
     cr_idx = {c: idx for idx, c in enumerate(cr_list)}
+    genre_list = [
+        "Drama", "Comedy", "Thriller", "Crime", "Action", "Romance",
+        "Adventure", "Horror", "Mystery", "Sci-Fi", "Biography", "Documentary",
+        "Animation", "Fantasy", "History", "War", "Music", "Family",
+        "Western", "Film-Noir", "Sport", "Musical",
+    ]
+    genre_idx = {g: i for i, g in enumerate(genre_list)}
     key_map = {
         "it_title": "t",
         "orig_title": "o",
@@ -1733,6 +1767,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         "cast": "c",
         "poster_url": "p",
         "directors": "d",
+        "runtime": "rt",
+        "genres": "gn",
         "ch_flatrate": "ch",
         "it_flatrate": "it",
         "no_flatrate": "no",
@@ -1794,6 +1830,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
                 c_it[sk] = _pack_offers(v)
             elif k == "recommendations":
                 c_it[sk] = _pack_recs(v)
+            elif k == "genres" and isinstance(v, list):
+                c_it[sk] = [genre_idx.get(x, x) for x in v]
             elif k == "watched" and v is True:
                 c_it[sk] = 1
             else:
@@ -2357,6 +2395,76 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
     .sim-modal-card {{ max-width: 100%; max-height: 88vh; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }}
     .sim-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px; }}
   }}
+  .blind-modal-card {{
+    background: #16181f;
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+  }}
+  .blind-body {{
+    padding: 18px;
+    overflow-y: auto;
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+  }}
+  .blind-poster {{
+    width: 135px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #101217;
+    aspect-ratio: 2 / 3;
+  }}
+  .blind-poster img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
+  .blind-info {{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }}
+  .blind-meta-pills {{ display: flex; flex-wrap: wrap; gap: 6px; }}
+  .blind-pill {{
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #e5e7eb;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }}
+  .blind-plot {{
+    font-size: 14.5px;
+    line-height: 1.58;
+    color: #d1d5db;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }}
+  .prov-check {{
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: transparent;
+  }}
+  .prov-modal-item.active .prov-check {{
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #000;
+  }}
+  @media (max-width: 580px) {{
+    .blind-modal-card {{ max-width: 100%; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }}
+    .blind-body {{ flex-direction: column; padding: 14px; gap: 12px; }}
+    .blind-poster {{ width: 105px; }}
+  }}
 
   .cr-dropdown {{
     position: relative;
@@ -2564,48 +2672,65 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
   @media (max-width: 768px) {{
     header {{
       position: relative;
-      padding: max(12px, env(safe-area-inset-top)) 10px 10px;
+      padding: max(8px, env(safe-area-inset-top)) 10px 8px;
       width: 100%;
       max-width: 100vw;
     }}
     main {{
-      padding: 10px 10px max(24px, env(safe-area-inset-bottom));
+      padding: 8px 10px max(24px, env(safe-area-inset-bottom));
       width: 100%;
       max-width: 100vw;
     }}
-    .top-row, .brand, .filters-bar {{
+    .top-row {{
       width: 100%;
-      max-width: 100%;
+      gap: 6px;
+    }}
+    .brand {{
+      width: 100%;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }}
+    .brand-badge {{
+      padding: 5px 8px;
+      font-size: 11.5px;
+      white-space: nowrap;
     }}
     .tabs {{
-      width: 100%;
+      flex: 1;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 4px;
+      gap: 3px;
+      padding: 3px;
     }}
     .tab-btn {{
-      padding: 7px 6px;
+      padding: 6px 6px;
       font-size: 12px;
       white-space: nowrap;
       text-align: center;
       overflow: hidden;
       text-overflow: ellipsis;
     }}
+    .stats-pills {{
+      display: none;
+    }}
     input[type="search"] {{
       min-width: 0;
       width: 100%;
       flex: 1 1 100%;
+      padding: 6px 10px;
+      font-size: 13px;
     }}
-    #btnRoulette {{
-      width: 100%;
-      justify-content: center;
+    .filters-bar {{
+      margin-top: 6px;
+      padding-top: 6px;
+      gap: 6px;
     }}
     .prov-trigger-btn {{
-      width: 100%;
-      flex: 1 1 100%;
+      flex: 1 1 auto;
       justify-content: space-between;
-      padding: 8px 12px;
-      font-size: 12.5px;
+      padding: 6px 10px;
+      font-size: 12px;
     }}
     .prov-modal-backdrop {{
       padding: 0;
@@ -2621,8 +2746,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
       width: 100%;
       max-width: 100%;
       flex-wrap: wrap;
-      padding: 8px;
-      gap: 6px;
+      padding: 5px 6px;
+      gap: 5px;
     }}
     .prov-picker {{
       width: 100%;
@@ -2708,9 +2833,10 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
   <!-- Barra principale essenziale e pulita -->
   <div class="filters-bar">
     <div class="filter-group" id="streamingGroup">
-      <button class="toggle-btn" id="btnOnlyCh">⚡ Solo Streaming</button>
+      <button type="button" class="toggle-btn" id="btnMySubs" onclick="toggleMySubsFilter()" title="Filtra con 1 clic sui tuoi abbonamenti salvati">⭐ I Miei</button>
+      <button class="toggle-btn" id="btnOnlyCh" title="Tutti i film inclusi in almeno un abbonamento del paese">⚡ Tutti Streaming</button>
       <button type="button" class="prov-trigger-btn" id="provTriggerBtn" onclick="openProvModal()">
-        <span id="provTriggerLabel">📺 Piattaforme (Tutte)</span>
+        <span id="provTriggerLabel">📺 Scegli Abbonamenti</span>
         <span style="opacity:0.6;font-size:11px;">▾</span>
       </button>
       <select id="providerFilter" style="display:none">
@@ -2720,15 +2846,16 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
 
     <div class="filter-group">
       <div class="seg-ctrl" id="watchedSeg">
-        <button class="seg-btn active" data-w="ALL" onclick="setWatchedMode('ALL')">Tutti</button>
-        <button class="seg-btn" data-w="UNWATCHED" onclick="setWatchedMode('UNWATCHED')">Da Vedere</button>
+        <button class="seg-btn active" data-w="UNWATCHED" onclick="setWatchedMode('UNWATCHED')">Da Vedere</button>
         <button class="seg-btn" data-w="WATCHED" onclick="setWatchedMode('WATCHED')">✓ Visti</button>
+        <button class="seg-btn" data-w="ALL" onclick="setWatchedMode('ALL')">Tutti</button>
       </div>
       <select id="watchedFilter" style="display:none">
-        <option value="ALL">Tutti</option>
-        <option value="UNWATCHED">Solo Da Vedere</option>
+        <option value="UNWATCHED" selected>Solo Da Vedere</option>
         <option value="WATCHED">Già Visti su Trakt</option>
+        <option value="ALL">Tutti</option>
       </select>
+      <button type="button" class="toggle-btn" id="btnShortRuntime" onclick="toggleShortRuntime()" title="Solo film sotto le 2 ore (&lt; 120 min)">⏱️ &lt; 2h</button>
       <button class="action-btn purple" id="btnRoulette" title="Pesca un film non ancora visto tra i filtri attivi!">🎲 Stasera</button>
       <button type="button" class="toggle-btn" id="btnAdvFilters" onclick="toggleAdvDrawer()">⚙️ Filtri</button>
     </div>
@@ -2795,13 +2922,24 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
 <div class="prov-modal-backdrop" id="provModal" onclick="closeProvModal(event)">
   <div class="prov-modal-card" onclick="event.stopPropagation()">
     <div class="prov-modal-header">
-      <div class="prov-modal-title" id="provModalTitle">📺 Scegli Piattaforma Streaming</div>
+      <div class="prov-modal-title" id="provModalTitle">⭐ Scegli i Tuoi Abbonamenti</div>
       <button type="button" class="prov-modal-close" onclick="closeProvModal()">✕</button>
     </div>
-    <div class="prov-search-wrap">
-      <input type="search" id="provSearchInput" class="prov-search-input" placeholder="🔍 Cerca piattaforma (Netflix, MUBI, Sky)..." oninput="filterProvModalOptions()" autocomplete="off">
+    <div class="prov-search-wrap" style="display:flex;gap:8px;align-items:center;">
+      <input type="search" id="provSearchInput" class="prov-search-input" placeholder="🔍 Cerca (Netflix, MUBI, Sky, Prime)..." oninput="filterProvModalOptions()" autocomplete="off" style="flex:1;">
+      <button type="button" class="action-btn gold" onclick="closeProvModal()" style="padding:11px 14px;white-space:nowrap;">✓ Fatto</button>
     </div>
     <div class="prov-modal-list" id="provModalList"></div>
+  </div>
+</div>
+
+<div class="prov-modal-backdrop" id="blindModal" onclick="closeBlindModal(event)" style="z-index:100050;">
+  <div class="blind-modal-card" onclick="event.stopPropagation()">
+    <div class="prov-modal-header">
+      <div class="prov-modal-title" id="blindModalTitle">🎬 Scheda Blind (Zero-Bias)</div>
+      <button type="button" class="prov-modal-close" onclick="closeBlindModal()">✕</button>
+    </div>
+    <div class="blind-body" id="blindModalBody"></div>
   </div>
 </div>
 
@@ -2830,9 +2968,11 @@ const ITEMS = (() => {{
     d: 'https://www.disneyplus.com/',
   }};
   const CRS = ['Federico Frusciante','Roger Ebert','Piero Scaruffi','Victorlaszlo88','Francesco Alò','I Criticoni','Mr. Marra','Criticker','MovieLens'];
-  const KMAP = {{t:'it_title',o:'orig_title',i:'imdb_id',y:'year',g:'category',m:'media_type',c:'cast',p:'poster_url',d:'directors',ch:'ch_flatrate',it:'it_flatrate',no:'no_flatrate',u:'external_url',w:'watched',mr:'my_rating',ps:'personal_score',sm:'sim',r:'recommendations'}};
+  const GNS = ['Drama','Comedy','Thriller','Crime','Action','Romance','Adventure','Horror','Mystery','Sci-Fi','Biography','Documentary','Animation','Fantasy','History','War','Music','Family','Western','Film-Noir','Sport','Musical'];
+  const KMAP = {{t:'it_title',o:'orig_title',i:'imdb_id',y:'year',g:'category',m:'media_type',c:'cast',p:'poster_url',d:'directors',rt:'runtime',gn:'genres',ch:'ch_flatrate',it:'it_flatrate',no:'no_flatrate',u:'external_url',w:'watched',mr:'my_rating',ps:'personal_score',sm:'sim',r:'recommendations'}};
   const expU = (u) => (typeof u === 'string' && u.charCodeAt(0) === 94 && PFX[u[1]]) ? PFX[u[1]] + u.slice(2) : u;
   const expOff = (arr) => arr.map(x => ({{ name: x[0], link: expU(x[1] || '') }}));
+  const expGen = (arr) => arr.map(x => typeof x === 'number' ? GNS[x] : x);
   const expRec = (arr) => arr.map(x => {{
     const cr = typeof x[0] === 'number' ? CRS[x[0]] : x[0];
     if (x[1] === 1) {{
@@ -2856,6 +2996,7 @@ const ITEMS = (() => {{
       if (k === 'p' || k === 'u' || k === 'au') o[fk] = expU(v);
       else if (k === 'ch' || k === 'it' || k === 'no') o[fk] = expOff(v);
       else if (k === 'r') o[fk] = expRec(v);
+      else if (k === 'gn') o[fk] = expGen(v);
       else if (k === 'w') o[fk] = Boolean(v);
       else o[fk] = v;
     }}
@@ -2864,10 +3005,46 @@ const ITEMS = (() => {{
 }})();
 let activeCategory = 'movie';
 let onlyChStreaming = false;
+let shortRuntimeOnly = false;
 let minConsensus = 1; // 1 = Tutti, 2 = 2+ Cinefili, 3 = 3+ Cinefili, 4 = 4+ Olimpo
 let selectedCreators = new Set();
-let creatorMatchMode = 'AND'; // 'AND' = in comune a tutti i selezionati, 'OR' = almeno uno
+let creatorMatchMode = 'AND';
 let streamCountry = localStorage.getItem('momo_vault_country') || 'CH';
+let mySubsActive = false;
+let savedSubs = new Set();
+
+function loadSavedSubs() {{
+  try {{
+    const raw = JSON.parse(localStorage.getItem('momo_vault_subs_' + streamCountry) || '[]');
+    savedSubs = new Set(Array.isArray(raw) ? raw : []);
+  }} catch (_) {{
+    savedSubs = new Set();
+  }}
+}}
+function persistSavedSubs() {{
+  try {{
+    localStorage.setItem('momo_vault_subs_' + streamCountry, JSON.stringify(Array.from(savedSubs)));
+  }} catch (_) {{}}
+}}
+loadSavedSubs();
+
+const GENRE_IT = {{
+  'Drama': 'Drammatico', 'Comedy': 'Commedia', 'Thriller': 'Thriller', 'Crime': 'Crime',
+  'Action': 'Azione', 'Romance': 'Romantico', 'Adventure': 'Avventura', 'Horror': 'Horror',
+  'Mystery': 'Mistero', 'Sci-Fi': 'Fantascienza', 'Biography': 'Biografico', 'Documentary': 'Documentario',
+  'Animation': 'Animazione', 'Fantasy': 'Fantasy', 'History': 'Storico', 'War': 'Guerra',
+  'Music': 'Musica', 'Family': 'Famiglia', 'Western': 'Western', 'Film-Noir': 'Noir', 'Sport': 'Sport', 'Musical': 'Musical'
+}};
+function formatRuntime(mins) {{
+  if (!mins || mins < 15) return '';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h > 0 ? (m > 0 ? `${{h}}h ${{m}}m` : `${{h}}h`) : `${{m}}m`;
+}}
+function formatGenresIt(gArr) {{
+  if (!Array.isArray(gArr) || gArr.length === 0) return '';
+  return gArr.slice(0, 2).map(g => GENRE_IT[g] || g).join(' · ');
+}}
 
 const searchInput = document.getElementById('searchInput');
 const btnInsights = document.getElementById('btnInsights');
@@ -2974,31 +3151,59 @@ let currentProvCounts = [];
 
 function updateProvTriggerLabel() {{
   const flag = getCountryFlag();
-  const val = providerFilter.value;
   const btn = document.getElementById('provTriggerBtn');
   const lbl = document.getElementById('provTriggerLabel');
+  const myBtn = document.getElementById('btnMySubs');
+  if (myBtn) {{
+    const n = savedSubs.size;
+    myBtn.textContent = n > 0 ? `⭐ I Miei (${{n}})` : '⭐ I Miei';
+    myBtn.classList.toggle('active', mySubsActive && n > 0);
+  }}
   if (!lbl) return;
-  if (!val || val === 'ALL') {{
-    lbl.textContent = `📺 Piattaforme ${{streamCountry}} (Tutte)`;
+  if (savedSubs.size === 0) {{
+    lbl.textContent = `📺 Scegli Abbonamenti ${{streamCountry}}`;
     if (btn) btn.classList.remove('active-filter');
+  }} else if (savedSubs.size === 1) {{
+    lbl.textContent = `${{flag}} ${{Array.from(savedSubs)[0]}}`;
+    if (btn) btn.classList.toggle('active-filter', mySubsActive);
   }} else {{
-    lbl.textContent = `${{flag}} ${{val}}`;
-    if (btn) btn.classList.add('active-filter');
+    lbl.textContent = `📺 Modifica (${{savedSubs.size}} salvati)`;
+    if (btn) btn.classList.toggle('active-filter', mySubsActive);
   }}
 }}
+
+window.toggleMySubsFilter = function() {{
+  if (savedSubs.size === 0) {{
+    openProvModal();
+    return;
+  }}
+  mySubsActive = !mySubsActive;
+  if (mySubsActive) {{
+    onlyChStreaming = false;
+    btnOnlyCh.classList.remove('active');
+  }}
+  updateProvTriggerLabel();
+  render();
+}};
+
+window.toggleShortRuntime = function() {{
+  shortRuntimeOnly = !shortRuntimeOnly;
+  const b = document.getElementById('btnShortRuntime');
+  if (b) b.classList.toggle('active', shortRuntimeOnly);
+  render();
+}};
 
 window.openProvModal = function() {{
   const modal = document.getElementById('provModal');
   const inp = document.getElementById('provSearchInput');
   const titleEl = document.getElementById('provModalTitle');
-  if (titleEl) titleEl.textContent = `📺 Piattaforme Streaming (${{streamCountry}})`;
+  if (titleEl) titleEl.textContent = `⭐ Spunta i tuoi Abbonamenti (${{streamCountry}})`;
   if (inp) {{
     inp.value = '';
     filterProvModalOptions();
   }}
   if (modal) {{
     modal.classList.add('open');
-    setTimeout(() => {{ if (inp) inp.focus(); }}, 60);
   }}
 }};
 
@@ -3009,9 +3214,21 @@ window.closeProvModal = function(e) {{
 }};
 
 window.selectProvFromModal = function(val) {{
-  providerFilter.value = val;
+  if (val === 'ALL') {{
+    savedSubs.clear();
+    mySubsActive = false;
+  }} else {{
+    if (savedSubs.has(val)) savedSubs.delete(val);
+    else savedSubs.add(val);
+    mySubsActive = savedSubs.size > 0;
+    if (mySubsActive) {{
+      onlyChStreaming = false;
+      btnOnlyCh.classList.remove('active');
+    }}
+  }}
+  persistSavedSubs();
   updateProvTriggerLabel();
-  closeProvModal();
+  filterProvModalOptions();
   render();
 }};
 
@@ -3020,13 +3237,12 @@ window.filterProvModalOptions = function() {{
   const q = (document.getElementById('provSearchInput')?.value || '').trim().toLowerCase();
   const listEl = document.getElementById('provModalList');
   if (!listEl) return;
-  const curVal = providerFilter.value;
   const rows = [];
   if (!q) {{
     rows.push(`
-      <div class="prov-modal-item ${{curVal === 'ALL' ? 'active' : ''}}" onclick="selectProvFromModal('ALL')">
-        <span class="prov-modal-name"><span>${{flag}}</span> Tutte le piattaforme</span>
-        <span class="prov-modal-count">${{currentProvCounts.length}} piattaforme</span>
+      <div class="prov-modal-item ${{savedSubs.size === 0 ? 'active' : ''}}" onclick="selectProvFromModal('ALL')">
+        <span class="prov-modal-name"><span class="prov-check">✓</span> Svuota selezione (mostra tutte)</span>
+        <span class="prov-modal-count">${{currentProvCounts.length}} servizi</span>
       </div>
     `);
   }}
@@ -3034,10 +3250,11 @@ window.filterProvModalOptions = function() {{
   currentProvCounts.forEach(([pName, cnt]) => {{
     if (q && !pName.toLowerCase().includes(q)) return;
     matched++;
-    const esc = pName.replace(/'/g, "\\'");
+    const isSel = savedSubs.has(pName);
+    const esc = pName.replace(/'/g, "\\\\'");
     rows.push(`
-      <div class="prov-modal-item ${{curVal === pName ? 'active' : ''}}" onclick="selectProvFromModal('${{esc}}')">
-        <span class="prov-modal-name"><span>${{flag}}</span> ${{pName}}</span>
+      <div class="prov-modal-item ${{isSel ? 'active' : ''}}" onclick="selectProvFromModal('${{esc}}')">
+        <span class="prov-modal-name"><span class="prov-check">✓</span> <span>${{flag}}</span> ${{pName}}</span>
         <span class="prov-modal-count">${{cnt}} film</span>
       </div>
     `);
@@ -3049,16 +3266,15 @@ window.filterProvModalOptions = function() {{
 }};
 
 function rebuildCountryUI() {{
+  loadSavedSubs();
   const flag = getCountryFlag();
-  btnOnlyCh.textContent = `⚡ Solo Streaming ${{streamCountry}}`;
+  btnOnlyCh.textContent = `⚡ Tutti ${{streamCountry}}`;
   const badge = document.querySelector('.brand-badge');
   if (badge) badge.textContent = `MOMO VAULT ${{flag}}`;
   document.querySelectorAll('#countrySeg .seg-btn').forEach(b => {{
     b.classList.toggle('active', b.dataset.c === streamCountry);
   }});
 
-  const prevVal = providerFilter.value;
-  providerFilter.innerHTML = `<option value="ALL">📺 Piattaforme ${{streamCountry}} (Tutte)</option>`;
   const pMap = {{}};
   ITEMS.forEach(m => {{
     getActiveFlatrate(m).forEach(p => {{
@@ -3066,14 +3282,6 @@ function rebuildCountryUI() {{
     }});
   }});
   currentProvCounts = Object.entries(pMap).sort((a, b) => b[1] - a[1]);
-  currentProvCounts.forEach(([p, cnt]) => {{
-    const opt = document.createElement('option');
-    opt.value = p;
-    opt.textContent = `${{flag}} ${{p}} (${{cnt}})`;
-    providerFilter.appendChild(opt);
-  }});
-  if (pMap[prevVal]) providerFilter.value = prevVal;
-  else providerFilter.value = 'ALL';
   updateProvTriggerLabel();
   filterProvModalOptions();
 }}
@@ -3192,18 +3400,20 @@ window.resetConsensus = function() {{
 window.resetAllFilters = function() {{
   searchInput.value = '';
   onlyChStreaming = false;
+  mySubsActive = false;
+  shortRuntimeOnly = false;
   minConsensus = 1;
   btnOnlyCh.classList.remove('active');
+  document.getElementById('btnShortRuntime')?.classList.remove('active');
   syncConsensusBtnUI();
   selectedCreators.clear();
   creatorFilter.value = 'ALL';
   syncCreatorChipsUI();
-  providerFilter.value = 'ALL';
   updateProvTriggerLabel();
   rubricaFilter.value = 'ALL';
   directorFilter.value = 'ALL';
   decadeFilter.value = 'ALL';
-  setWatchedMode('ALL');
+  setWatchedMode('UNWATCHED');
   buildInsightsClouds();
   render();
 }};
@@ -3238,10 +3448,13 @@ function renderActiveFiltersBar() {{
     tags.push(`<span class="active-tag" onclick="removeCreatorChip('${{c.replace(/'/g, "\\'")}}')">🎙️ ${{c}} ✕</span>`);
   }});
   if (onlyChStreaming) {{
-    tags.push(`<span class="active-tag" onclick="onlyChStreaming=false; btnOnlyCh.classList.remove('active'); render();">${{getCountryFlag()}} Solo Streaming ${{streamCountry}} ✕</span>`);
+    tags.push(`<span class="active-tag" onclick="onlyChStreaming=false; btnOnlyCh.classList.remove('active'); render();">${{getCountryFlag()}} Tutti Streaming ${{streamCountry}} ✕</span>`);
   }}
-  if (providerFilter.value !== 'ALL') {{
-    tags.push(`<span class="active-tag" onclick="selectProvFromModal('ALL')">${{getCountryFlag()}} ${{providerFilter.value}} ✕</span>`);
+  if (mySubsActive && savedSubs.size > 0) {{
+    tags.push(`<span class="active-tag" onclick="mySubsActive=false; updateProvTriggerLabel(); render();">⭐ Miei Abbonamenti (${{Array.from(savedSubs).join(', ')}}) ✕</span>`);
+  }}
+  if (shortRuntimeOnly) {{
+    tags.push(`<span class="active-tag" onclick="toggleShortRuntime()">⏱️ Sotto le 2h ✕</span>`);
   }}
   if (rubricaFilter.value !== 'ALL') {{
     tags.push(`<span class="active-tag" onclick="rubricaFilter.value='ALL'; render();">${{rubricaFilter.value}} ✕</span>`);
@@ -3252,8 +3465,8 @@ function renderActiveFiltersBar() {{
   if (decadeFilter.value !== 'ALL') {{
     tags.push(`<span class="active-tag" onclick="selectDecade('${{decadeFilter.value}}')">🕰️ ${{decadeFilter.value}} ✕</span>`);
   }}
-  if (watchedFilter.value !== 'ALL') {{
-    tags.push(`<span class="active-tag" onclick="setWatchedMode('ALL')">👁️ ${{watchedFilter.value}} ✕</span>`);
+  if (watchedFilter.value === 'WATCHED') {{
+    tags.push(`<span class="active-tag" onclick="setWatchedMode('UNWATCHED')">✓ Solo Visti ✕</span>`);
   }}
 
   if (tags.length > 0) {{
@@ -3307,6 +3520,8 @@ document.querySelectorAll('.tab-btn').forEach(btn => {{
     const isVideo = activeCategory === 'movie' || activeCategory === 'show';
     document.getElementById('streamingGroup').style.display = isVideo ? '' : 'none';
     document.getElementById('watchedSeg').style.display = isVideo ? '' : 'none';
+    const srBtn = document.getElementById('btnShortRuntime');
+    if (srBtn) srBtn.style.display = activeCategory === 'movie' ? '' : 'none';
     directorFilter.style.display = isVideo ? '' : 'none';
     rubricaFilter.style.display = isVideo ? '' : 'none';
     decadeFilter.style.display = isVideo ? '' : 'none';
@@ -3328,6 +3543,10 @@ btnCountry.addEventListener('click', () => {{
 }});
 btnOnlyCh.addEventListener('click', () => {{
   onlyChStreaming = !onlyChStreaming;
+  if (onlyChStreaming) {{
+    mySubsActive = false;
+    updateProvTriggerLabel();
+  }}
   btnOnlyCh.classList.toggle('active', onlyChStreaming);
   render();
 }});
@@ -3342,7 +3561,6 @@ sortFilter.addEventListener('change', render);
 
 function getFilteredItems() {{
   const q = searchInput.value.trim().toLowerCase();
-  const prov = providerFilter.value;
   const rub = rubricaFilter.value;
   const dir = directorFilter.value;
   const dec = decadeFilter.value;
@@ -3365,7 +3583,8 @@ function getFilteredItems() {{
     if (isVideo) {{
       const flat = getActiveFlatrate(m);
       if (onlyChStreaming && flat.length === 0) return false;
-      if (prov !== 'ALL' && !flat.some(p => p.name === prov)) return false;
+      if (mySubsActive && savedSubs.size > 0 && !flat.some(p => savedSubs.has(p.name))) return false;
+      if (shortRuntimeOnly && activeCategory === 'movie' && (!m.runtime || m.runtime >= 120)) return false;
       if (wMode === 'UNWATCHED' && m.watched) return false;
       if (wMode === 'WATCHED' && !m.watched) return false;
       if (dir !== 'ALL' && !(m.directors || []).includes(dir)) return false;
@@ -3405,7 +3624,9 @@ const PAGE_SIZE = 120;
 function renderCardHtml(m) {{
     const isWatched = Boolean(m.watched);
     const sameTitle = m.it_title.toLowerCase() === (m.orig_title || '').toLowerCase();
-    const subLine = [m.year, (!sameTitle && m.orig_title) ? m.orig_title : ''].filter(Boolean).join(' • ');
+    const rtStr = formatRuntime(m.runtime);
+    const gnStr = formatGenresIt(m.genres);
+    const subLine = [m.year, rtStr, gnStr || ((!sameTitle && m.orig_title) ? m.orig_title : '')].filter(Boolean).join(' • ');
     const flag = getCountryFlag();
     const chBadges = getActiveFlatrate(m).map(p =>
       `<a class="ch-pill" href="${{p.link || '#'}}" target="_blank" rel="noopener">${{flag}} ${{p.name}}</a>`
@@ -3481,25 +3702,28 @@ function renderCardHtml(m) {{
     const extLabel = 'Apri su Trakt ↗';
     const extUrl = m.external_url || (m.imdb_id ? `https://app.trakt.tv/${{(m.category === 'show' || m.media_type === 'show') ? 'shows' : 'movies'}}/${{m.imdb_id}}` : '');
     const hasSims = isWatched && Array.isArray(m.sim) && m.sim.length > 0;
-    const clickSimAttr = hasSims ? `onclick="openSimModal(${{m._idx}})" title="Clicca per scoprire film simili da vedere"` : '';
+    const clickCardAttr = hasSims
+      ? `onclick="openSimModal(${{m._idx}})" title="Clicca per scoprire film simili da vedere"`
+      : (!isWatched ? `onclick="openBlindModal(${{m._idx}})" title="Apri trama No-Spoiler senza regista"` : '');
 
     return `
-      <div class="card ${{hasSims ? 'watched-clickable' : ''}}">
-        <div class="poster-wrap" ${{clickSimAttr}}>
+      <div class="card watched-clickable">
+        <div class="poster-wrap" ${{clickCardAttr}}>
           ${{m.poster_url ? `<img src="${{m.poster_url}}" alt="${{m.it_title}}" loading="lazy">` : ''}}
           ${{isWatched ? `<span class="watched-ribbon">✓ VISTO</span>` : ''}}
           <div class="ch-strip" onclick="event.stopPropagation()">${{chBadges}}</div>
         </div>
         <div class="card-body">
-          <div class="movie-title" ${{clickSimAttr}}>${{m.it_title}}</div>
+          <div class="movie-title" ${{clickCardAttr}}>${{m.it_title}}</div>
           <div class="movie-sub">${{subLine}}</div>
           ${{dirBadges ? `<div>${{dirBadges}}</div>` : ''}}
           ${{m.cast ? `<div class="movie-sub">${{m.cast}}</div>` : ''}}
           ${{recButtons ? `<div class="rec-list">${{recButtons}}</div>` : ''}}
           <div class="card-links" style="${{!recButtons ? 'margin-top:auto;' : ''}}">
+            ${{!isWatched ? `<span class="sim-link-btn" onclick="openBlindModal(${{m._idx}})">📖 Trama</span>` : ''}}
             ${{hasSims ? `<span class="sim-link-btn" onclick="openSimModal(${{m._idx}})">🧬 Simili</span>` : ''}}
             ${{extUrl ? `<a href="${{extUrl}}" target="_blank" rel="noopener">${{extLabel}}</a>` : ''}}
-            ${{m.imdb_id ? `<a href="https://www.imdb.com/title/${{m.imdb_id}}/" target="_blank" rel="noopener">IMDb ↗</a>` : ''}}
+            ${{m.imdb_id && isWatched ? `<a href="https://www.imdb.com/title/${{m.imdb_id}}/" target="_blank" rel="noopener">IMDb ↗</a>` : ''}}
           </div>
         </div>
       </div>
@@ -3594,7 +3818,7 @@ function renderSimModalContent() {{
   const gridEl = document.getElementById('simModalGrid');
   if (titleEl) titleEl.textContent = `🧬 Simili a "${{src.it_title}}" (Da Vedere)`;
   if (btnSt) {{
-    btnSt.textContent = `⚡ Solo Streaming ${{streamCountry}}`;
+    btnSt.textContent = savedSubs.size > 0 ? `⭐ Nei Miei (${{savedSubs.size}})` : `⚡ Solo Streaming ${{streamCountry}}`;
     btnSt.classList.toggle('active', simOnlyStream);
   }}
   if (!gridEl) return;
@@ -3602,20 +3826,146 @@ function renderSimModalContent() {{
   const rawList = (src.sim || []).map(i => ITEMS[i]).filter(Boolean);
   let cands = rawList.filter(c => !c.watched);
   if (simOnlyStream) {{
-    cands = cands.filter(c => getActiveFlatrate(c).length > 0);
+    cands = cands.filter(c => {{
+      const fl = getActiveFlatrate(c);
+      return savedSubs.size > 0 ? fl.some(p => savedSubs.has(p.name)) : fl.length > 0;
+    }});
   }}
   cands = cands.slice(0, 8);
 
   if (cands.length === 0) {{
-    gridEl.innerHTML = `<div style="grid-column:1/-1;padding:32px 14px;text-align:center;color:var(--muted);">Nessun titolo simile non visto trovato coi filtri attuali${{simOnlyStream ? ' in abbonamento ' + streamCountry : ''}}.</div>`;
+    gridEl.innerHTML = `<div style="grid-column:1/-1;padding:32px 14px;text-align:center;color:var(--muted);">Nessun titolo simile non visto trovato coi filtri attuali${{simOnlyStream ? (savedSubs.size > 0 ? ' nei tuoi abbonamenti' : ' in abbonamento ' + streamCountry) : ''}}.</div>`;
     return;
   }}
   // Usa renderCardHtml(c): essendo c.watched === false, mantiene 100% Zero-Bias (niente registi né critici)!
   gridEl.innerHTML = cands.map(renderCardHtml).join('');
 }}
 
+const plotCache = {{}};
+function escapeHtmlStr(s) {{
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}}
+function escapeRegExpStr(s) {{
+  return String(s || '').replace(/[.*+?^${{}}()|[\\]\\\\]/g, '\\\\$&');
+}}
+function scrubDirectorNames(text, dirs) {{
+  if (!text) return '';
+  let out = text;
+  (dirs || []).forEach(d => {{
+    if (!d) return;
+    const escFull = escapeRegExpStr(d.trim());
+    if (escFull) out = out.replace(new RegExp(escFull, 'gi'), 'il regista');
+    const parts = d.trim().split(/\\s+/);
+    const surname = parts[parts.length - 1];
+    if (surname && surname.length >= 5) {{
+      const escSur = escapeRegExpStr(surname);
+      out = out.replace(new RegExp('\\\\b' + escSur + '\\\\b', 'g'), 'il regista');
+    }}
+  }});
+  return out;
+}}
+
+window.openBlindModal = async function(idx) {{
+  const m = ITEMS[idx];
+  if (!m) return;
+  const modal = document.getElementById('blindModal');
+  const titleEl = document.getElementById('blindModalTitle');
+  const bodyEl = document.getElementById('blindModalBody');
+  if (titleEl) titleEl.textContent = `🎬 ${{m.it_title}}`;
+  const flag = getCountryFlag();
+  const rtStr = formatRuntime(m.runtime);
+  const gnStr = (m.genres || []).map(g => GENRE_IT[g] || g).join(' · ');
+  const pills = [
+    m.year ? `<span class="blind-pill">📅 ${{m.year}}</span>` : '',
+    rtStr ? `<span class="blind-pill">⏱️ ${{rtStr}}</span>` : '',
+    gnStr ? `<span class="blind-pill">🎞️ ${{gnStr}}</span>` : '',
+  ].filter(Boolean).join('');
+
+  const streamBtns = getActiveFlatrate(m).map(p =>
+    `<a class="ch-pill" href="${{p.link || '#'}}" target="_blank" rel="noopener" style="padding:7px 12px;font-size:13px;">${{flag}} Guarda su ${{p.name}} ↗</a>`
+  ).join('');
+  const traktUrl = m.external_url || (m.imdb_id ? `https://app.trakt.tv/${{(m.category === 'show' || m.media_type === 'show') ? 'shows' : 'movies'}}/${{m.imdb_id}}` : '');
+
+  const renderBlindInner = (plotHtml) => {{
+    if (!bodyEl) return;
+    bodyEl.innerHTML = `
+      ${{m.poster_url ? `<div class="blind-poster"><img src="${{m.poster_url}}" alt="${{escapeHtmlStr(m.it_title)}}"></div>` : ''}}
+      <div class="blind-info">
+        <div class="blind-meta-pills">${{pills}}</div>
+        ${{m.cast ? `<div style="font-size:13px;color:var(--muted);">👥 <strong>Cast:</strong> ${{escapeHtmlStr(m.cast)}}</div>` : ''}}
+        <div class="blind-plot">${{plotHtml}}</div>
+        ${{streamBtns ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">${{streamBtns}}</div>` : `<div style="font-size:12.5px;color:var(--muted);">Nessun abbonamento flatrate attivo in ${{streamCountry}} al momento.</div>`}}
+        <div style="margin-top:4px;font-size:12.5px;">
+          ${{traktUrl ? `<a href="${{traktUrl}}" target="_blank" rel="noopener" style="color:#8b949e;text-decoration:none;">Segna come visto su Trakt ↗</a>` : ''}}
+        </div>
+      </div>
+    `;
+  }};
+
+  renderBlindInner('<span style="color:var(--muted);">Caricamento sinossi Zero-Bias...</span>');
+  if (modal) modal.classList.add('open');
+
+  if (!m.imdb_id) {{
+    renderBlindInner('Sinossi non disponibile.');
+    return;
+  }}
+  if (plotCache[m.imdb_id]) {{
+    renderBlindInner(plotCache[m.imdb_id]);
+    return;
+  }}
+
+  const endpoint = (m.category === 'show' || m.media_type === 'show') ? 'shows' : 'movies';
+  const hdrs = {{ 'trakt-api-version': '2', 'trakt-api-key': '201dc70c5ec6af530f12f079ea1922733f6e1085ad7b02f36d8e011b75bcea7d' }};
+  const needPeople = !Array.isArray(m.directors) || m.directors.length === 0;
+  try {{
+    const [rIt, rEn, rPpl] = await Promise.all([
+      fetch(`https://api.trakt.tv/${{endpoint}}/${{m.imdb_id}}/translations/it`, {{ headers: hdrs }}),
+      fetch(`https://api.trakt.tv/${{endpoint}}/${{m.imdb_id}}?extended=full`, {{ headers: hdrs }}),
+      needPeople ? fetch(`https://api.trakt.tv/${{endpoint}}/${{m.imdb_id}}/people`, {{ headers: hdrs }}) : Promise.resolve(null),
+    ]);
+    let plot = '';
+    if (rIt.ok) {{
+      const itArr = await rIt.json();
+      if (Array.isArray(itArr) && itArr.length > 0 && itArr[0].overview) {{
+        plot = itArr[0].overview.trim();
+      }}
+    }}
+    if (!plot && rEn.ok) {{
+      const enObj = await rEn.json();
+      if (enObj && enObj.overview) plot = enObj.overview.trim();
+    }}
+    let dirsToScrub = Array.isArray(m.directors) ? m.directors.slice() : [];
+    if (rPpl && rPpl.ok) {{
+      const pplObj = await rPpl.json();
+      const directing = (pplObj && pplObj.crew && pplObj.crew.directing) || [];
+      directing.forEach(entry => {{
+        const jobs = entry.jobs || (entry.job ? [entry.job] : []);
+        if (jobs.some(j => /director/i.test(j || '')) && entry.person && entry.person.name) {{
+          dirsToScrub.push(entry.person.name);
+        }}
+      }});
+    }}
+    const cleanPlot = escapeHtmlStr(scrubDirectorNames(plot, dirsToScrub) || 'Sinossi non disponibile per questo titolo.');
+    plotCache[m.imdb_id] = cleanPlot;
+    renderBlindInner(cleanPlot);
+  }} catch (_) {{
+    renderBlindInner('Impossibile caricare la sinossi offline.');
+  }}
+}};
+
+window.closeBlindModal = function(e) {{
+  if (e && e.target && e.target !== e.currentTarget && !e.target.classList.contains('prov-modal-close')) return;
+  const modal = document.getElementById('blindModal');
+  if (modal) modal.classList.remove('open');
+}};
+
 document.addEventListener('keydown', (e) => {{
-  if (e.key === 'Escape') {{ closeProvModal(); closeSimModal(); }}
+  if (e.key === 'Escape') {{
+    const bm = document.getElementById('blindModal');
+    if (bm && bm.classList.contains('open')) {{ closeBlindModal(); return; }}
+    closeProvModal();
+    closeSimModal();
+  }}
 }});
 
 buildInsightsClouds();

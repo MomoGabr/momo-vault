@@ -595,8 +595,25 @@ def _fetch_imdb_quick_card(tt, fallback_title, fallback_year):
     except Exception:
         pass
 
+    runtime = None
+    genres = []
+    try:
+        r_tk = requests.get(
+            f"https://api.trakt.tv/{'shows' if cat_out == 'show' else 'movies'}/{tt}?extended=full",
+            headers={"trakt-api-version": "2", "trakt-api-key": cd.DEFAULT_TRAKT_CLIENT_ID},
+            timeout=6,
+        )
+        if r_tk.status_code == 200:
+            tkj = r_tk.json()
+            if isinstance(tkj.get("runtime"), int) and 15 <= tkj["runtime"] <= 600:
+                runtime = tkj["runtime"]
+            if tkj.get("genres"):
+                genres = [g.title() for g in tkj["genres"][:3]]
+    except Exception:
+        pass
+
     slug = "shows" if cat_out == "show" else "movies"
-    return {
+    out_card = {
         "id": f"{cat_out}:{it_t.lower()}:{tt}",
         "imdb_id": tt,
         "category": cat_out,
@@ -612,6 +629,11 @@ def _fetch_imdb_quick_card(tt, fallback_title, fallback_year):
         "external_url": f"https://app.trakt.tv/{slug}/{tt}",
         "recommendations": [],
     }
+    if runtime:
+        out_card["runtime"] = runtime
+    if genres:
+        out_card["genres"] = genres
+    return out_card
 
 
 def _make_algo_recs(tt, title, psi, ml):
