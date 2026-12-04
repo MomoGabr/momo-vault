@@ -1,4 +1,4 @@
-const CACHE_NAME = 'momo-vault-v4';
+const CACHE_NAME = 'momo-vault-v5';
 const PRECACHE_URLS = [
   './',
   './index.html',

@@ -487,11 +487,44 @@ def compute_personal_scores(ratings_imdb, mat=None):
             if is_pos_twin:
                 twin_count[idx] += 1
 
+    # Profilo Tag Genome Personale di Momo (64 componenti SVD dai 1.128 tag ufficiali MovieLens!)
+    n_dim = 64
+    momo_g_vec = [0.0] * n_dim
+    momo_g_weight = 0.0
+    for idx, zm in momo_z.items():
+        g_q = movies[idx].get("g")
+        if g_q and len(g_q) == n_dim:
+            w_m = abs(zm)
+            momo_g_weight += w_m
+            for d_i in range(n_dim):
+                momo_g_vec[d_i] += zm * (g_q[d_i] / 127.0)
+
+    has_genome_profile = momo_g_weight > 1.5
+    genome_z_by_idx = {}
+    if has_genome_profile:
+        g_norm_momo = math.sqrt(sum(x * x for x in momo_g_vec)) + 1e-6
+        momo_g_unit = [x / g_norm_momo for x in momo_g_vec]
+        raw_g_scores = {}
+        for idx, m in enumerate(movies):
+            g_q = m.get("g")
+            if g_q and len(g_q) == n_dim:
+                dot_g = sum(momo_g_unit[d_i] * (g_q[d_i] / 127.0) for d_i in range(n_dim))
+                raw_g_scores[idx] = dot_g
+        if len(raw_g_scores) > 50:
+            gv = list(raw_g_scores.values())
+            g_mu = sum(gv) / len(gv)
+            g_sd = max(math.sqrt(sum((x - g_mu) ** 2 for x in gv) / len(gv)), 1e-4)
+            genome_z_by_idx = {idx: (val - g_mu) / g_sd for idx, val in raw_g_scores.items()}
+
     results = {}
     for idx, m in enumerate(movies):
-        if twin_count[idx] < 10 or w_abs_sum[idx] < 0.25:
+        has_collab = twin_count[idx] >= 10 and w_abs_sum[idx] >= 0.25
+        has_g = idx in genome_z_by_idx
+        if not has_collab and not has_g:
             continue
-        z_personal = w_z_sum[idx] / (w_abs_sum[idx] + 0.55)
+
+        z_collab = (w_z_sum[idx] / (w_abs_sum[idx] + 0.55)) if has_collab else 0.0
+        z_genome = genome_z_by_idx.get(idx, z_collab)
 
         # Prior bayesiano di qualità MovieLens (centrato su 3.25 stelle)
         cnt = m["n"]
@@ -499,17 +532,21 @@ def compute_personal_scores(ratings_imdb, mat=None):
         bayes_ml = (cnt * avg5 + 100.0 * 3.20) / (cnt + 100.0)
         z_prior = (bayes_ml - 3.25) / 0.42
 
-        # 1. MovieLens Personal Stars (0.50 .. 5.00): prior MovieLens + forte spinta/penalità dai gusti di Momo
-        ml_pred = round(max(0.5, min(5.0, bayes_ml + 0.52 * z_personal)), 2)
+        # 1. MovieLens Personal Stars (0.50 .. 5.00): guidato all'85% dal modello TAG GENOME (1.128 tag)!
+        z_ml_combined = (0.85 * z_genome + 0.15 * z_collab) if has_g else z_collab
+        ml_pred = round(max(0.5, min(5.0, bayes_ml + 0.46 * z_ml_combined)), 2)
 
-        # 2. Criticker Probable Score PSI (1 .. 100): dominato (78%) dai Taste Twins (TCI)
-        psi_raw = 61.5 + 13.5 * (0.78 * z_personal + 0.22 * z_prior)
-        psi_pred = int(round(max(1.0, min(99.0, psi_raw))))
+        # 2. Criticker Probable Score PSI (1 .. 100): guidato dai Taste Twins umani (TCI)
+        if has_collab:
+            psi_raw = 61.5 + 13.5 * (0.78 * z_collab + 0.22 * z_prior)
+            psi_pred = int(round(max(1.0, min(99.0, psi_raw))))
+        else:
+            psi_pred = 0
 
         results[m["tt"]] = {
             "psi": psi_pred,
             "ml": ml_pred,
-            "z_personal": round(z_personal, 3),
+            "z_personal": round(z_ml_combined, 3),
             "twins": twin_count[idx],
             "meta": m,
         }
@@ -847,37 +884,58 @@ def populate_similar_items_in_db(db_data, mat=None, force_all=False, top_k=10):
                             Z[loc_i, u_idx] = (v - mu) * inv_sd
                             C[loc_i, u_idx] = 1.0
 
-                # Solo affinità POSITIVA (utenti a cui l'opera è piaciuta sopra la propria media!):
-                # evita che due film divisivi/cult vengano accoppiati perché odiati dagli stessi utenti mainstream!
                 P = np.maximum(Z, 0.0)
                 C_pos = (P > 0.05).astype(np.float32)
-                norms = np.sqrt(np.sum(P * P, axis=1)) + 2.8  # shrinkage anti-rumore
+                norms = np.sqrt(np.sum(P * P, axis=1)) + 2.8
                 P_norm = P / norms[:, None]
 
-                # Bonus leggero per stesso regista (es. Michael Mann -> Collateral / Heat / Thief!)
+                # Matrice Tag Genome 64D normalizzata (modello MovieLens Tag Genome!)
+                G64 = np.zeros((n_loc, 64), dtype=np.float32)
+                has_g64 = np.zeros(n_loc, dtype=bool)
+                for loc_i, (m_idx, _, _) in enumerate(vault_mat_pairs):
+                    gq = movies[m_idx].get("g")
+                    if gq and len(gq) == 64:
+                        vec = np.array(gq, dtype=np.float32) / 127.0
+                        nrm = np.linalg.norm(vec)
+                        if nrm > 1e-5:
+                            G64[loc_i] = vec / nrm
+                            has_g64[loc_i] = True
+
                 dir_sets = [set(cd.infer_item_metadata_for_ui(by_tt[tt])[0]) for tt in local_tt]
 
                 target_indices = sorted(target_local_set)
                 for b_start in range(0, len(target_indices), 1000):
                     b_idxs = target_indices[b_start : b_start + 1000]
-                    sims = P_norm[b_idxs] @ P_norm.T
+                    collab_sims = P_norm[b_idxs] @ P_norm.T
                     co_counts = C_pos[b_idxs] @ C_pos.T
-                    sims[co_counts < 4] = -1.0
+                    collab_sims[co_counts < 4] = 0.0
+
+                    genome_sims = G64[b_idxs] @ G64.T
 
                     for row_pos, loc_i in enumerate(b_idxs):
-                        row_sim = sims[row_pos]
+                        if has_g64[loc_i]:
+                            # 80% Tag Genome DNA + 20% cinefili positivi!
+                            row_sim = np.where(
+                                has_g64,
+                                0.80 * genome_sims[row_pos] + 0.20 * collab_sims[row_pos],
+                                collab_sims[row_pos] * 0.75,
+                            )
+                        else:
+                            row_sim = collab_sims[row_pos]
+                            row_sim[co_counts[row_pos] < 4] = -1.0
+
                         my_dirs = dir_sets[loc_i]
                         if my_dirs:
                             for cj, c_dirs in enumerate(dir_sets):
-                                if my_dirs & c_dirs and row_sim[cj] > 0:
-                                    row_sim[cj] += 0.12
+                                if my_dirs & c_dirs and row_sim[cj] > 0.05:
+                                    row_sim[cj] += 0.08
                         row_sim[loc_i] = -2.0
                         my_cat = local_cat[loc_i]
                         top_cand = np.argpartition(row_sim, -40)[-40:]
                         top_cand = top_cand[np.argsort(row_sim[top_cand])[::-1]]
                         picked = []
                         for cj in top_cand:
-                            if row_sim[cj] <= 0.02:
+                            if row_sim[cj] <= 0.04:
                                 break
                             if local_cat[cj] == my_cat:
                                 picked.append(local_tt[cj])
@@ -970,5 +1028,176 @@ def populate_similar_items_in_db(db_data, mat=None, force_all=False, top_k=10):
                     scored_fb.append((sc, len(c_crs), c_tt))
             scored_fb.sort(reverse=True)
             by_tt[tt]["sim_imdbs"] = [x[2] for x in scored_fb[:top_k]]
+
+
+GENERIC_META_TAGS = {
+    "good",
+    "great",
+    "great movie",
+    "good movie",
+    "classic",
+    "entertaining",
+    "boring",
+    "bad",
+    "overrated",
+    "underrated",
+    "imdb top 250",
+    "oscar (best picture)",
+    "oscar (best directing)",
+    "oscar winner",
+    "criterion",
+    "dvd",
+    "70mm",
+    "watched",
+    "to see",
+    "own",
+}
+
+
+def inject_tag_genome_into_matrix(ml_latest_dir="/tmp/ml-latest", n_dim=64):
+    """
+    Legge i 18.472.128 punteggi ufficiali del MovieLens Tag Genome (1.128 tag su 16.376 film),
+    applica la pesatura di specificità IDF (Vig, Sen & Riedl), comprime via SVD a 64 dimensioni
+    dentro `taste_matrix.json.gz` e proietta per affinità positiva anche i film 2024-2026!
+    Restituisce anche la matrice esatta 1128-D per calcolare i `🧬 Simili` con precisione assoluta.
+    """
+    import numpy as np
+
+    t0 = time.time()
+    mat = load_taste_matrix()
+    if not mat:
+        raise RuntimeError("taste_matrix.json.gz non trovata")
+
+    tags = {}
+    with open(os.path.join(ml_latest_dir, "genome-tags.csv"), encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            tags[int(r["tagId"])] = (r["tag"] or "").strip().lower()
+    n_tags = max(tags.keys())
+
+    mid_to_imdb = {}
+    with open(os.path.join(ml_latest_dir, "links.csv"), encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            raw_tt = (r.get("imdbId") or "").strip()
+            if raw_tt:
+                mid_to_imdb[int(r["movieId"])] = f"tt{int(raw_tt):07d}"
+
+    # Scansiona i movieId presenti in genome-scores.csv
+    mids_order = []
+    mid_to_row = {}
+    with open(os.path.join(ml_latest_dir, "genome-scores.csv"), encoding="utf-8") as f:
+        next(f)
+        last_mid = -1
+        for ln in f:
+            p1 = ln.find(",")
+            mid = int(ln[:p1])
+            if mid != last_mid:
+                if mid not in mid_to_row:
+                    mid_to_row[mid] = len(mids_order)
+                    mids_order.append(mid)
+                last_mid = mid
+
+    n_mov = len(mids_order)
+    G = np.zeros((n_mov, n_tags), dtype=np.float32)
+    with open(os.path.join(ml_latest_dir, "genome-scores.csv"), encoding="utf-8") as f:
+        next(f)
+        for ln in f:
+            p1 = ln.find(",")
+            p2 = ln.find(",", p1 + 1)
+            mid = int(ln[:p1])
+            tid = int(ln[p1 + 1 : p2]) - 1
+            rel = float(ln[p2 + 1 :])
+            G[mid_to_row[mid], tid] = rel
+
+    print(f"🧬 Caricata matrice Tag Genome: {n_mov} film × {n_tags} tag in {time.time() - t0:.1f}s")
+
+    # Pesatura specificità IDF (Vig, Sen & Riedl - GroupLens) + attenuazione tag generici/premi
+    doc_freq = np.sum(G > 0.45, axis=0)
+    idf = np.log((n_mov + 10.0) / (doc_freq + 10.0)).astype(np.float32)
+    idf = np.clip(idf, 0.25, 4.0)
+    for tid_1, t_name in tags.items():
+        if t_name in GENERIC_META_TAGS:
+            idf[tid_1 - 1] *= 0.25
+
+    G_mean = np.mean(G, axis=0, keepdims=True)
+    X = (G - G_mean) * idf[None, :]
+    row_norms = np.linalg.norm(X, axis=1, keepdims=True) + 1e-6
+    X_norm = X / row_norms
+
+    # Decomposizione spettrale esatta su 1128x1128 per estrarre le top 64 componenti del Tag Genome
+    cov = X_norm.T @ X_norm
+    eigvals, eigvecs = np.linalg.eigh(cov)
+    V_k = eigvecs[:, -n_dim:][:, ::-1]  # (1128, 64)
+    E_k = X_norm @ V_k
+    e_norms = np.linalg.norm(E_k, axis=1, keepdims=True) + 1e-6
+    E_unit = E_k / e_norms
+
+    tt_to_g64 = {}
+    tt_to_row1128 = {}
+    for row_i, mid in enumerate(mids_order):
+        tt = mid_to_imdb.get(mid)
+        if not tt:
+            continue
+        tt_to_row1128[tt] = row_i
+        q_vec = [int(round(float(v) * 127.0)) for v in E_unit[row_i]]
+        tt_to_g64[tt] = q_vec
+
+    # Inietta `g` nei film di taste_matrix
+    movies = mat["movies"]
+    direct_hits = 0
+    for m in movies:
+        if m["tt"] in tt_to_g64:
+            m["g"] = tt_to_g64[m["tt"]]
+            direct_hits += 1
+
+    # Proietta per affinità positiva anche i film 2024-2026 / serie senza Tag Genome diretto!
+    n_m = len(movies)
+    n_u = len(mat["users"])
+    P = np.zeros((n_m, n_u), dtype=np.float32)
+    for u_i, u in enumerate(mat["users"]):
+        vals = u["v"]
+        if len(vals) < 15:
+            continue
+        mu = sum(vals) / len(vals)
+        sd = max(math.sqrt(sum((v - mu) ** 2 for v in vals) / len(vals)), 1.0)
+        inv_sd = 1.0 / sd
+        for g_i, v in zip(u["i"], vals):
+            if g_i < n_m:
+                pz = (v - mu) * inv_sd
+                if pz > 0.10:
+                    P[g_i, u_i] = pz
+    P_norms = np.linalg.norm(P, axis=1, keepdims=True) + 2.5
+    P_unit = P / P_norms
+
+    known_mask = np.array([bool(m.get("g")) for m in movies], dtype=bool)
+    known_idxs = np.where(known_mask)[0]
+    missing_idxs = np.where(~known_mask)[0]
+
+    K_G = np.array([movies[i]["g"] for i in known_idxs], dtype=np.float32) / 127.0
+    P_known = P_unit[known_idxs]
+
+    imputed_hits = 0
+    for b_s in range(0, len(missing_idxs), 500):
+        b_m = missing_idxs[b_s : b_s + 500]
+        aff = P_unit[b_m] @ P_known.T  # (batch, n_known)
+        # Tieni solo i top 15 vicini positivi per non diluire il segnale
+        for r_pos, m_idx in enumerate(b_m):
+            row_a = aff[r_pos]
+            top15 = np.argpartition(row_a, -15)[-15:]
+            pos15 = [j for j in top15 if row_a[j] > 0.06]
+            if len(pos15) >= 4:
+                w = row_a[pos15][:, None]
+                imp_v = np.sum(w * K_G[pos15], axis=0)
+                nrm = float(np.linalg.norm(imp_v))
+                if nrm > 1e-5:
+                    imp_unit = imp_v / nrm
+                    movies[m_idx]["g"] = [int(round(float(x) * 127.0)) for x in imp_unit]
+                    imputed_hits += 1
+
+    with gzip.open(MATRIX_PATH, "wt", encoding="utf-8") as gz:
+        json.dump(mat, gz, ensure_ascii=False, separators=(",", ":"))
+    sz_mb = os.path.getsize(MATRIX_PATH) / (1024 * 1024)
+    print(f"✅ Tag Genome iniettato in taste_matrix.json.gz ({sz_mb:.2f} MB): {direct_hits} diretti + {imputed_hits} proiettati 2024-2026!")
+    return X_norm, tt_to_row1128
+
 
 
