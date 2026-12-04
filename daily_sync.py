@@ -5,10 +5,12 @@ e rigenera index.html + cine_dashboard.html in ~15 secondi.
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime
+import html
 import json
 import os
 import re
+from zoneinfo import ZoneInfo
 import requests
 
 import cine_dashboard as cd
@@ -21,6 +23,57 @@ ALL_CHANNELS = [
     ("Mr. Marra", "UC_FaoEnCojZYsumBP_MFgfw"),
     ("Victorlaszlo88", "UCIfXF2g-jES4VTAPQzgIRUw"),
 ]
+
+CREATOR_BADGES = {
+    "Federico Frusciante": "🔴 **Federico Frusciante**",
+    "Victorlaszlo88": "🔵 **Victorlaszlo88**",
+    "Francesco Alò": "🩵 **Francesco Alò**",
+    "Piero Scaruffi": "🟣 **Piero Scaruffi**",
+    "Roger Ebert": "🟡 **Roger Ebert**",
+    "Mr. Marra": "🟠 **Mr. Marra**",
+    "I Criticoni": "🟢 **I Criticoni**",
+}
+
+
+def today_ch_str():
+    return datetime.now(ZoneInfo("Europe/Zurich")).strftime("%Y-%m-%d")
+
+
+def clean_md_link_text(text):
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    return t.replace("|", "·").replace("[", "(").replace("]", ")")
+
+
+def clean_md_url(url):
+    u = str(url or "").strip()
+    return u.replace(" ", "%20").replace("(", "%28").replace(")", "%29")
+
+
+def format_work_title(item):
+    title = item.get("it_title") or item.get("title") or item.get("raw_title") or "Opera"
+    year = item.get("year")
+    is_show = item.get("category") == "show" or item.get("media_type") == "show"
+    suffix = " 📺" if is_show else ""
+    return f"{title} ({year}){suffix}" if year else f"{title}{suffix}"
+
+
+def format_work_url(item):
+    tt = item.get("imdb_id", "")
+    if tt:
+        slug = "shows" if (item.get("category") == "show" or item.get("media_type") == "show") else "movies"
+        return f"https://app.trakt.tv/{slug}/{tt}"
+    return item.get("external_url", "")
+
+
+def make_log_entry(creator, work_title, work_url, source_label, source_url, date_str=None):
+    return {
+        "date": date_str or today_ch_str(),
+        "creator": creator,
+        "work_title": work_title,
+        "work_url": work_url,
+        "source_label": source_label,
+        "source_url": source_url,
+    }
 
 
 def fetch_latest_channel_videos(creator, channel_id, max_vids=15):
@@ -216,9 +269,13 @@ def sync_latest_rogerebert_feed(db_data, headers, ch_map, daily_log=None):
                 db_data["items"][k]["recommendations"].append(rec)
                 tt = db_data["items"][k].get("imdb_id", "")
                 daily_log.append(
-                    f"  • [Roger Ebert] {db_data['items'][k].get('it_title')} ({db_data['items'][k].get('year')})\n"
-                    f"    🔗 Recensione: {link}\n"
-                    f"    🎬 Trakt: https://app.trakt.tv/{m_slug}/{tt}"
+                    make_log_entry(
+                        "Roger Ebert",
+                        format_work_title(db_data["items"][k]),
+                        f"https://app.trakt.tv/{m_slug}/{tt}" if tt else "",
+                        f"🔗 Recensione ({badge})",
+                        link,
+                    )
                 )
         else:
             enr = cd.enrich_movie(
@@ -245,9 +302,13 @@ def sync_latest_rogerebert_feed(db_data, headers, ch_map, daily_log=None):
                 else:
                     db_data["items"][fid]["recommendations"].append(rec)
                 daily_log.append(
-                    f"  • [Roger Ebert] {enr.get('it_title')} ({enr.get('year')})\n"
-                    f"    🔗 Recensione: {link}\n"
-                    f"    🎬 Trakt: https://app.trakt.tv/{m_slug}/{enr.get('imdb_id')}"
+                    make_log_entry(
+                        "Roger Ebert",
+                        format_work_title(enr),
+                        f"https://app.trakt.tv/{m_slug}/{enr.get('imdb_id')}",
+                        f"🔗 Recensione ({badge})",
+                        link,
+                    )
                 )
 
     db_data["processed_videos"] = list(processed_set)
@@ -276,6 +337,7 @@ def sync_latest_scaruffi_cinema(db_data, headers, ch_map, daily_log=None):
                 )
                 if not m:
                     continue
+                score = m.group(1).strip()
                 href = (m.group(2) or "").strip("\"'").lstrip("./")
                 director = re.sub(r"<.*?>", "", m.group(3)).strip()
                 raw_titles = re.sub(r"<.*?>", "", m.group(4)).strip()
@@ -291,12 +353,12 @@ def sync_latest_scaruffi_cinema(db_data, headers, ch_map, daily_log=None):
                 if vid in processed_set:
                     continue
                 link = f"https://www.scaruffi.com/{href}" if (href and not href.startswith("http")) else u
-                new_scar.append((vid, parts[-1], director, yr, link))
+                new_scar.append((vid, parts[-1], director, yr, link, score))
         except Exception:
             pass
 
     print(f"  • {'Piero Scaruffi':20s}: {len(new_scar)} nuovi film >=7.0 da verificare")
-    for vid, title, director, yr, link in new_scar:
+    for vid, title, director, yr, link, score in new_scar:
         processed_set.add(vid)
         rec = {
             "creator": "Piero Scaruffi",
@@ -313,9 +375,13 @@ def sync_latest_scaruffi_cinema(db_data, headers, ch_map, daily_log=None):
                 db_data["items"][k]["recommendations"].append(rec)
                 tt = db_data["items"][k].get("imdb_id", "")
                 daily_log.append(
-                    f"  • [Piero Scaruffi] {db_data['items'][k].get('it_title')} ({db_data['items'][k].get('year')})\n"
-                    f"    🔗 Scheda Scaruffi: {link}\n"
-                    f"    🎬 Trakt: https://app.trakt.tv/movies/{tt}"
+                    make_log_entry(
+                        "Piero Scaruffi",
+                        format_work_title(db_data["items"][k]),
+                        f"https://app.trakt.tv/movies/{tt}" if tt else "",
+                        f"🔗 Scheda Scaruffi ({score}/10)",
+                        link,
+                    )
                 )
         else:
             enr = cd.enrich_movie(
@@ -339,52 +405,193 @@ def sync_latest_scaruffi_cinema(db_data, headers, ch_map, daily_log=None):
                 else:
                     db_data["items"][fid]["recommendations"].append(rec)
                 daily_log.append(
-                    f"  • [Piero Scaruffi] {enr.get('it_title')} ({enr.get('year')})\n"
-                    f"    🔗 Scheda Scaruffi: {link}\n"
-                    f"    🎬 Trakt: https://app.trakt.tv/movies/{enr.get('imdb_id')}"
+                    make_log_entry(
+                        "Piero Scaruffi",
+                        format_work_title(enr),
+                        f"https://app.trakt.tv/movies/{enr.get('imdb_id')}",
+                        f"🔗 Scheda Scaruffi ({score}/10)",
+                        link,
+                    )
                 )
 
     db_data["processed_videos"] = list(processed_set)
 
 
+def _parse_md_cell_link(cell):
+    c = cell.strip()
+    m = re.match(r"^\[([^\]]+)\]\((.+)\)$", c)
+    if m:
+        return m.group(1).strip(), m.group(2).strip()
+    return c, ""
+
+
+def parse_existing_md_rows(md_text):
+    rows = []
+    for line in md_text.splitlines():
+        s = line.strip()
+        if not s.startswith("| `20"):
+            continue
+        parts = [p.strip() for p in s.strip("|").split("|")]
+        if len(parts) < 4:
+            continue
+        date_str = parts[0].strip("` ").strip()
+        creator_raw = re.sub(r"^[^\w*]+\s*", "", parts[1]).replace("**", "").strip()
+        work_title, work_url = _parse_md_cell_link(parts[2])
+        source_label, source_url = _parse_md_cell_link(parts[3])
+        rows.append(
+            {
+                "date": date_str,
+                "creator": creator_raw,
+                "work_title": work_title,
+                "work_url": work_url,
+                "source_label": source_label,
+                "source_url": source_url,
+            }
+        )
+    return rows
+
+
+def format_md_row(entry):
+    creator = entry["creator"]
+    creator_cell = CREATOR_BADGES.get(creator, f"**{clean_md_link_text(creator)}**")
+    wt = clean_md_link_text(entry["work_title"])
+    wu = clean_md_url(entry.get("work_url", ""))
+    work_cell = f"[{wt}]({wu})" if wu else wt
+    sl = clean_md_link_text(entry["source_label"])
+    su = clean_md_url(entry.get("source_url", ""))
+    source_cell = f"[{sl}]({su})" if su else sl
+    return f"| `{entry['date']}` | {creator_cell} | {work_cell} | {source_cell} |"
+
+
+def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt):
+    tr_html = []
+    for r in rows:
+        creator_disp = CREATOR_BADGES.get(r["creator"], r["creator"]).replace("**", "")
+        wt = html.escape(r["work_title"])
+        wu = html.escape(r.get("work_url", ""), quote=True)
+        work_a = f'<a href="{wu}" target="_blank" rel="noopener">{wt}</a>' if wu else wt
+        sl = html.escape(r["source_label"])
+        su = html.escape(r.get("source_url", ""), quote=True)
+        src_a = f'<a href="{su}" target="_blank" rel="noopener">{sl}</a>' if su else sl
+        tr_html.append(
+            f"<tr>"
+            f'<td class="date">{html.escape(r["date"])}</td>'
+            f'<td class="creator">{html.escape(creator_disp)}</td>'
+            f'<td class="work">{work_a}</td>'
+            f'<td class="source">{src_a}</td>'
+            f"</tr>"
+        )
+    rows_joined = "\n".join(tr_html)
+    return f"""<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Momo Vault — Registro Aggiornamenti</title>
+  <style>
+    :root {{ color-scheme: dark; }}
+    body {{
+      margin: 0; padding: 28px 20px;
+      background: #0d1117; color: #e6edf3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 15px; line-height: 1.5;
+    }}
+    .wrap {{ max-width: 1120px; margin: 0 auto; }}
+    h1 {{ font-size: 1.45rem; margin: 0 0 10px; }}
+    .meta {{
+      color: #8b949e; font-size: 0.92rem; margin-bottom: 20px;
+      padding: 10px 14px; background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    }}
+    .meta a {{ color: #58a6ff; text-decoration: none; font-weight: 600; }}
+    .table-wrap {{ overflow-x: auto; border: 1px solid #30363d; border-radius: 10px; background: #161b22; }}
+    table {{ width: 100%; border-collapse: collapse; text-align: left; }}
+    th, td {{ padding: 11px 14px; border-bottom: 1px solid #21262d; vertical-align: middle; }}
+    th {{ background: #1c2128; color: #8b949e; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }}
+    tr:last-child td {{ border-bottom: none; }}
+    tr:hover td {{ background: #1f242c; }}
+    td.date {{ white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88rem; color: #8b949e; }}
+    td.creator {{ white-space: nowrap; font-weight: 600; }}
+    td.work a {{ color: #58a6ff; text-decoration: none; font-weight: 600; }}
+    td.source a {{ color: #c9d1d9; text-decoration: none; }}
+    td a:hover {{ text-decoration: underline; color: #79c0ff; }}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🎬 Momo Vault — Registro Aggiornamenti</h1>
+    <div class="meta">
+      🔄 Ultimo refresh: <strong>{today_str}</strong> &nbsp;·&nbsp;
+      📚 Opere nel Vault: <strong>{total_items_fmt}</strong> &nbsp;·&nbsp;
+      👁️ Visti Trakt: <strong>{total_watched_fmt}</strong> &nbsp;·&nbsp;
+      ⏱️ Sync: <strong>1x / giorno</strong> &nbsp;·&nbsp;
+      <a href="./">← Apri Dashboard</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Autore</th>
+            <th>Opera (Trakt)</th>
+            <th>Video / Recensione</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows_joined}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>
+"""
+
+
 def update_daily_log_file(daily_log, total_items, total_watched):
-    log_path = os.path.join(cd.BASE_DIR, "daily_updates.txt")
-    docs_log_path = os.path.join(cd.BASE_DIR, "docs", "daily_updates.txt")
-    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    header = (
-        f"========================================================================\n"
-        f"📅 SYNC DEL {now_str} | Opere nel Vault: {total_items} | Visti Trakt: {total_watched}\n"
-        f"========================================================================\n"
-    )
-    if daily_log:
-        body = f"✨ Nuovi video/recensioni aggiunti oggi ({len(daily_log)}):\n" + "\n".join(daily_log) + "\n\n"
-    else:
-        body = "✓ Nessun nuovo video/recensione uscito oggi (Trakt e Streaming CH/IT sincronizzati).\n\n"
+    md_path = os.path.join(cd.BASE_DIR, "daily_updates.md")
+    docs_html_path = os.path.join(cd.BASE_DIR, "docs", "daily_updates.html")
 
-    existing = ""
-    if os.path.exists(log_path):
+    existing_rows = []
+    if os.path.exists(md_path):
         try:
-            with open(log_path, encoding="utf-8") as f:
-                existing = f.read()
+            with open(md_path, encoding="utf-8") as f:
+                existing_rows = parse_existing_md_rows(f.read())
         except Exception:
-            existing = ""
+            existing_rows = []
 
-    # Rimuovi eventuale banner statico iniziale prima di prependere il nuovo blocco in cima
-    banner = (
-        "########################################################################\n"
-        "# 🎬 MOMO VAULT — REGISTRO GIORNALIERO NUOVI VIDEO E LINK AGGIUNTI     #\n"
-        "########################################################################\n\n"
-    )
-    if existing.startswith("####"):
-        parts = existing.split("\n\n", 1)
-        existing = parts[1] if len(parts) > 1 else ""
+    seen = {(r.get("work_url", ""), r.get("source_url", "")) for r in existing_rows if r.get("source_url")}
+    dedup_new = []
+    for entry in daily_log:
+        key = (entry.get("work_url", ""), entry.get("source_url", ""))
+        if entry.get("source_url") and key in seen:
+            continue
+        if entry.get("source_url"):
+            seen.add(key)
+        dedup_new.append(entry)
 
-    new_content = banner + header + body + existing
-    with open(log_path, "w", encoding="utf-8") as f:
-        f.write(new_content)
+    all_rows = dedup_new + existing_rows
+    today_str = today_ch_str()
+    total_items_fmt = f"{total_items:,}".replace(",", ".")
+    total_watched_fmt = f"{total_watched:,}".replace(",", ".")
+
+    md_lines = [
+        "# 🎬 Momo Vault — Registro Aggiornamenti",
+        "",
+        f"> 🔄 **Ultimo refresh:** `{today_str}` · 📚 **Opere nel Vault:** `{total_items_fmt}` · 👁️ **Visti Trakt:** `{total_watched_fmt}` · ⏱️ **Sync:** `1x / giorno`",
+        "",
+        "| Data | Autore | Opera (Trakt) | Video / Recensione |",
+        "| :--- | :--- | :--- | :--- |",
+    ]
+    md_lines.extend(format_md_row(r) for r in all_rows)
+    md_content = "\n".join(md_lines) + "\n"
+
+    with open(md_path, "w", encoding="utf-8") as f:
+        f.write(md_content)
+
     if os.path.isdir(os.path.join(cd.BASE_DIR, "docs")):
-        with open(docs_log_path, "w", encoding="utf-8") as f:
-            f.write(new_content)
+        html_content = render_daily_html(all_rows, today_str, total_items_fmt, total_watched_fmt)
+        with open(docs_html_path, "w", encoding="utf-8") as f:
+            f.write(html_content)
 
 
 def main():
@@ -446,12 +653,15 @@ def main():
                 }
                 if k and k in db_data["items"]:
                     db_data["items"][k]["recommendations"].append(rec)
-                    tt = db_data["items"][k].get("imdb_id", "")
                     yt_url = f"https://youtu.be/{vid}?t={raw['seconds'] or 0}s"
                     daily_log.append(
-                        f"  • [{creator}] {db_data['items'][k].get('it_title')} ({db_data['items'][k].get('year')}) — {meta['title']}\n"
-                        f"    ▶️ Video YouTube: {yt_url}\n"
-                        f"    🎬 Trakt: https://app.trakt.tv/movies/{tt}"
+                        make_log_entry(
+                            creator,
+                            format_work_title(db_data["items"][k]),
+                            format_work_url(db_data["items"][k]),
+                            f"▶️ {meta['title']}",
+                            yt_url,
+                        )
                     )
                 else:
                     raw["inferred_year"] = explicit_yr or (
@@ -482,9 +692,13 @@ def main():
                     db_data["items"][fid]["recommendations"].append(rec)
                 yt_url = f"https://youtu.be/{rec['video_id']}?t={rec.get('seconds') or 0}s"
                 daily_log.append(
-                    f"  • [{rec['creator']}] {enriched.get('it_title')} ({enriched.get('year')}) — {rec.get('video_title')}\n"
-                    f"    ▶️ Video YouTube: {yt_url}\n"
-                    f"    🎬 Trakt: https://app.trakt.tv/movies/{enriched.get('imdb_id', '')}"
+                    make_log_entry(
+                        rec["creator"],
+                        format_work_title(enriched),
+                        format_work_url(enriched),
+                        f"▶️ {rec.get('video_title') or 'Video YouTube'}",
+                        yt_url,
+                    )
                 )
 
         db_data["processed_videos"] = list(processed_set)

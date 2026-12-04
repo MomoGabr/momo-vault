@@ -3,7 +3,7 @@
 [![Daily Auto-Sync](https://github.com/MomoGabr/momo-vault/actions/workflows/auto_sync.yml/badge.svg)](https://github.com/MomoGabr/momo-vault/actions/workflows/auto_sync.yml)
 
 ### 🌐 👉 [**APRI LA WEB APP / PWA LIVE: https://momogabr.github.io/momo-vault/**](https://momogabr.github.io/momo-vault/) 👈
-### 📄 👉 [**REGISTRO GIORNALIERO NUOVI VIDEO & RECENSIONI (`daily_updates.txt`)**](daily_updates.txt) 👈
+### 📄 👉 [**REGISTRO GIORNALIERO NUOVI VIDEO & RECENSIONI (`daily_updates.md`)**](daily_updates.md) 👈
 
 ---
 
@@ -26,15 +26,15 @@
 ```text
 momo-vault/
 ├── .github/workflows/
-│   └── auto_sync.yml          # GitHub Action automatica (3x/giorno: 07:23, 13:23, 19:23 UTC)
+│   └── auto_sync.yml          # GitHub Action automatica (1x/giorno: 19:23 UTC)
 ├── docs/                      # Sito web / PWA servito da GitHub Pages
 │   ├── index.html             # App completa (installabile su iPhone/Android/Mac)
-│   ├── daily_updates.txt      # Copia web del registro aggiornamenti giornalieri
+│   ├── daily_updates.html     # Tabella web del registro aggiornamenti giornalieri
 │   ├── manifest.json          # Configurazione PWA
 │   ├── icon-180.png           # Icona Apple Touch
 │   └── icon-512.png           # Icona PWA HD
 ├── cine_db.json               # Database master (10.500+ opere arricchite con IMDb, Wikidata e JustWatch)
-├── daily_updates.txt          # Registro cronologico testuale dei nuovi video/recensioni aggiunti
+├── daily_updates.md           # Registro tabellare dei nuovi video/recensioni con link sul testo
 ├── daily_sync.py              # Motore di sincronizzazione giornaliera (YouTube + Ebert + Scaruffi + Trakt + JustWatch)
 ├── cine_dashboard.py          # Motore di arricchimento e generatore UI/PWA
 ├── multi_creator_scanner.py   # Analizzatore YouTube (trascrizioni parlate, capitoli, commenti fissati)
