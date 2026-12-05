@@ -1,9 +1,10 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-04` · 📚 **Opere nel Vault:** `10.459` · 👁️ **Visti Trakt:** `345` · ⏱️ **Sync:** `1x / giorno`
+> 🔄 **Ultimo refresh:** `2026-12-05` · 📚 **Opere nel Vault:** `10.459` · 👁️ **Visti Trakt:** `345` · ⏱️ **Sync:** `1x / giorno`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-05` | 🟣 **Piero Scaruffi** | [Magellan (2025)](https://app.trakt.tv/movies/tt36456563) | — | [🔗 Scheda Scaruffi (7.1/10)](https://www.scaruffi.com/cinema/best25.html) |
 | `2026-12-04` | 🟡 **Roger Ebert** | [Jane Elliott Against the World (2026)](https://app.trakt.tv/movies/tt39150251) | — | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/jane-elliott-against-the-world-documentary-movie-review-2026) |
 | `2026-12-04` | 🟡 **Roger Ebert** | [The Bend in the River (2025)](https://app.trakt.tv/movies/tt37969239) | [Netflix](https://www.netflix.com/title/82832148) | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/the-bend-in-the-river-documentary-film-review-2026) |
 | `2026-12-04` | 🟡 **Roger Ebert** | [Everybody Digs Bill Evans (2026)](https://app.trakt.tv/movies/tt34347792) | — | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/everybody-digs-bill-evans-anders-danielsen-lie-movie-review-2026) |
@@ -23,7 +24,7 @@
 | `2026-11-23` | 🩵 **Francesco Alò** | [La notte delle fragole (2026)](https://app.trakt.tv/movies/tt43339389) | — | [▶️ "La notte delle fragole" di Alessandro Genovesi - recensione](https://youtu.be/gy-rFJCwXz4?t=0s) |
 | `2026-11-23` | 🟡 **Roger Ebert** | [Ti presento i Fotter (2026)](https://app.trakt.tv/movies/tt34966140) | — | [🔗 Recensione RogerEbert.com](https://www.rogerebert.com/reviews/focker-in-law-ben-stiller-robert-de-niro-ariana-grande-movie-review-2026) |
 | `2026-11-22` | 🩵 **Francesco Alò** | [Le nuove disavventure di Cliff Booth (2026)](https://app.trakt.tv/movies/tt36408401) | — | [▶️ "Le nuove disavventure di Cliff Booth" di David Fincher - recensione](https://youtu.be/Ux0X-KPwjcg?t=0s) |
-| `2026-11-20` | 🟢 **I Criticoni** | [Look Back (Anime) (2024)](https://app.trakt.tv/movies/tt31711040) | [Amazon Prime Video](https://watchnow.trakt.tv/watchnow/324220422) | [▶️ Live in Napoli per “LOOK BACK” di Hirokazu Kore'eda · Criticoni al Cinema](https://youtu.be/RcQF7Ducupw?t=0s) |
+| `2026-11-20` | 🟢 **I Criticoni** | [Look Back (Anime) (2024)](https://app.trakt.tv/movies/tt31711040) | [Amazon Prime Video](https://app.primevideo.com/detail?gti=amzn1.dv.gti.ff8e068a-bc29-4b2a-bed0-23f65f7d85b1) | [▶️ Live in Napoli per “LOOK BACK” di Hirokazu Kore'eda · Criticoni al Cinema](https://youtu.be/RcQF7Ducupw?t=0s) |
 | `2026-11-20` | 🔵 **Victorlaszlo88** | [The Hunger Games: Sunrise on the Reaping (2026)](https://app.trakt.tv/movies/tt32558705) | — | [▶️ MovieBlog- 1122: Recensione Hunger Games- L'Alba sulla Mietitura](https://youtu.be/2Ah6r7dIlvk?t=0s) |
 | `2026-11-20` | 🩵 **Francesco Alò** | [The Hunger Games: Sunrise on the Reaping (2026)](https://app.trakt.tv/movies/tt32558705) | — | [▶️ "Hunger Games - L'alba sulla mietitura" di Francis Lawrence - recensione](https://youtu.be/89VoTb3N7M0?t=0s) |
 | `2026-11-20` | 🟡 **Roger Ebert** | [Elsinore (2026)](https://app.trakt.tv/movies/tt37363222) | — | [🔗 Recensione RogerEbert.com](https://www.rogerebert.com/reviews/elsinore-andrew-scott-olivia-colman-film-review-2026) |
