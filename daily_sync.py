@@ -435,56 +435,105 @@ def process_candidate_video(v_entry):
     return mcs.process_creator_video(v_entry)
 
 
-def refresh_rolling_streaming_batch(db_data, batch_size=180):
+def _apply_offers(item, ch_f, it_f, no_f):
+    old_ch = [p.get("name") for p in (item.get("ch_flatrate") or [])]
+    item["ch_flatrate"] = ch_f
+    item["it_flatrate"] = it_f
+    item["no_flatrate"] = no_f
+    return old_ch != [p.get("name") for p in ch_f]
+
+
+def refresh_streaming_catalog(db_data, max_search=300, id_chunk=40):
     """
-    Aggiorna a rotazione i cataloghi JustWatch (CH / IT / NO) sui film e serie già nel Vault,
-    dando priorità alle uscite recenti (2024+) ancora prive di piattaforma streaming CH
-    e ai titoli controllati meno di recente.
+    Aggiorna OGNI GIORNO le piattaforme CH / IT / NO di tutti i titoli del Vault.
+    1) Titoli con ID JustWatch noto: refresh completo in blocco (40 titoli per richiesta).
+    2) Titoli senza ID: ricerca per titolo + match IMDb per recuperare l'ID (max_search al giorno,
+       prima i non visti e le uscite recenti), così dal giorno dopo entrano nel refresh completo.
     """
     jw_checked = db_data.setdefault("jw_checked", {})
     today_str = today_ch_str()
+    items = db_data.get("items", {})
+    watched = set(db_data.get("watched_imdb") or [])
+
+    av_items = [
+        (k, it) for k, it in items.items()
+        if it.get("category") in ("movie", "show") and it.get("imdb_id")
+    ]
+    # Uniforma i nomi piattaforma anche sui titoli non ancora riletti (Disney Plus → Disney+, ecc.)
+    for _, it in av_items:
+        for fk in ("ch_flatrate", "it_flatrate", "no_flatrate"):
+            offs, seen, clean = it.get(fk) or [], set(), []
+            for p in offs:
+                nm = cd.normalize_jw_provider(p.get("name"))
+                if nm and nm not in seen:
+                    seen.add(nm)
+                    clean.append({**p, "name": nm})
+            if offs:
+                it[fk] = clean
+
+    with_id = [(k, it) for k, it in av_items if it.get("jw_id")]
+    chunks = [with_id[i:i + id_chunk] for i in range(0, len(with_id), id_chunk)]
+
+    def _refresh_chunk(chunk):
+        try:
+            return chunk, cd.fetch_justwatch_offers_by_ids([it["jw_id"] for _, it in chunk])
+        except Exception:
+            return chunk, None
+
+    updated_ch = refreshed = failed = 0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for chunk, res in pool.map(_refresh_chunk, chunks):
+            if res is None:
+                failed += len(chunk)
+                continue
+            for _, it in chunk:
+                offers = res.get(it["jw_id"])
+                if offers is None:
+                    # ID non più valido: torna alla ricerca per titolo
+                    it.pop("jw_id", None)
+                    continue
+                updated_ch += _apply_offers(it, *offers)
+                jw_checked[it["imdb_id"]] = today_str
+                refreshed += 1
 
     candidates = []
-    for k, it in db_data.get("items", {}).items():
-        if it.get("category") not in ("movie", "show"):
+    for k, it in av_items:
+        if it.get("jw_id"):
             continue
-        tt = it.get("imdb_id")
+        tt = it["imdb_id"]
         q_title = it.get("orig_title") or it.get("it_title")
-        if not tt or not q_title:
-            continue
-        last_chk = jw_checked.get(tt, "")
-        if last_chk == today_str:
+        if not q_title or jw_checked.get(tt) == today_str:
             continue
         yr = it.get("year") if isinstance(it.get("year"), int) else 0
-        is_recent_missing = (yr >= 2024 and not it.get("ch_flatrate"))
-        # Ordine: prima mai controllati nella rotazione (recenti senza CH in testa), poi data più vecchia
-        priority_bucket = 0 if (not last_chk and is_recent_missing) else (1 if not last_chk else (2 if is_recent_missing else 3))
-        candidates.append((priority_bucket, last_chk, -(yr or 0), k, tt, q_title))
-
+        candidates.append((tt in watched, jw_checked.get(tt, ""), -yr, k, tt, q_title, it.get("it_title") or ""))
     candidates.sort(key=lambda x: (x[0], x[1], x[2]))
-    batch = candidates[:batch_size]
-    if not batch:
-        return 0
+    batch = candidates[:max_search]
 
-    def _check_one(row):
-        _, _, _, item_key, imdb_id, q_t = row
-        ch_f, it_f, no_f, matched = cd.fetch_justwatch_offers(imdb_id, q_t)
-        return item_key, imdb_id, ch_f, it_f, no_f, matched
+    def _search_one(row):
+        *_, item_key, imdb_id, q_t, it_t = row
+        res = cd.fetch_justwatch_offers(imdb_id, q_t, return_id=True)
+        if not res[3] and it_t and it_t != q_t:
+            res = cd.fetch_justwatch_offers(imdb_id, it_t, return_id=True)
+        return (item_key, imdb_id) + tuple(res)
 
-    updated_ch = 0
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        for item_key, imdb_id, ch_f, it_f, no_f, matched in pool.map(_check_one, batch):
+    found = 0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for item_key, imdb_id, ch_f, it_f, no_f, matched, jw_id in pool.map(_search_one, batch):
             jw_checked[imdb_id] = today_str
-            if matched and item_key in db_data["items"]:
-                old_ch = [p.get("name") for p in (db_data["items"][item_key].get("ch_flatrate") or [])]
-                new_ch = [p.get("name") for p in ch_f]
-                if old_ch != new_ch:
-                    updated_ch += 1
-                db_data["items"][item_key]["ch_flatrate"] = ch_f
-                db_data["items"][item_key]["it_flatrate"] = it_f
-                db_data["items"][item_key]["no_flatrate"] = no_f
+            if matched and item_key in items:
+                updated_ch += _apply_offers(items[item_key], ch_f, it_f, no_f)
+                if jw_id:
+                    items[item_key]["jw_id"] = jw_id
+                found += 1
 
-    print(f"  • {'JustWatch CH/IT/NO':20s}: {len(batch)} titoli ricontrollati a rotazione ({updated_ch} variazioni CH)")
+    if refreshed:
+        db_data["jw_refreshed_at"] = today_str
+    missing = sum(1 for _, it in av_items if not it.get("jw_id"))
+    print(
+        f"  • {'JustWatch CH/IT/NO':20s}: {refreshed} titoli aggiornati via ID"
+        f"{f' ({failed} falliti)' if failed else ''}, {found}/{len(batch)} agganciati via ricerca,"
+        f" {missing} ancora senza ID ({updated_ch} variazioni CH)"
+    )
     return updated_ch
 
 
@@ -877,7 +926,7 @@ def main():
     # Ricalcola ogni giorno i punteggi personali MovieLens (>=3.5★) e Criticker (PSI >=70) sui voti Trakt di Momo
     pr.sync_personal_recommendations_to_db(db_data, ratings_imdb, max_new_jw=120)
 
-    refresh_rolling_streaming_batch(db_data, batch_size=180)
+    refresh_streaming_catalog(db_data)
     cd.save_db(db_data)
     cd.generate_html(db_data, watched_imdb, ratings_imdb)
     # Rimuovi file HTML duplicati in root eventualmente generati da generate_html (si usa solo docs/index.html)

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'momo-vault-v6';
+const CACHE_NAME = 'momo-vault-v7';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -29,6 +29,22 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // Non mettere mai in cache le API live (Trakt, ecc.)
   if (url.origin !== self.location.origin) return;
+
+  // Pagina principale: prima la rete (piattaforme e voti sempre del giorno), cache solo se offline
+  const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  if (isPage) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        fetch(req)
+          .then((res) => {
+            if (res && res.status === 200) cache.put(req, res.clone());
+            return res;
+          })
+          .catch(() => cache.match(req).then((c) => c || cache.match('./index.html')))
+      )
+    );
+    return;
+  }
 
   // Stale-While-Revalidate: risposta istantanea da cache locale (anche offline) + aggiornamento silenzioso in background
   event.respondWith(

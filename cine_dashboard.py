@@ -1232,9 +1232,10 @@ def enrich_movie(item, headers, ch_sources_map, check_ch=True):
     ch_flatrate = []
     it_flatrate = []
     no_flatrate = []
+    jw_id = ""
     if imdb_id and check_ch:
-        ch_flatrate, it_flatrate, no_flatrate, _ = fetch_justwatch_offers(
-            imdb_id, orig_title or title
+        ch_flatrate, it_flatrate, no_flatrate, _, jw_id = fetch_justwatch_offers(
+            imdb_id, orig_title or title, return_id=True
         )
 
     cat_out = "show" if media_type == "shows" else "movie"
@@ -1282,6 +1283,8 @@ def enrich_movie(item, headers, ch_sources_map, check_ch=True):
         res_obj["runtime"] = runtime
     if genres:
         res_obj["genres"] = genres
+    if jw_id:
+        res_obj["jw_id"] = jw_id
     return res_obj
 
 
@@ -1417,19 +1420,102 @@ def fetch_ch_sources_map(headers):
     return sources_map
 
 
-def fetch_justwatch_offers(imdb_id, query_title):
+JW_PROVIDER_ALIASES = {
+    "Disney Plus": "Disney+",
+    "Paramount Plus": "Paramount+",
+    "Sky Showtime": "SkyShowtime",
+    "Amazon Prime": "Amazon Prime Video",
+}
+
+
+def normalize_jw_provider(raw_name):
+    """Uniforma i nomi piattaforma JustWatch (es. 'Disney Plus' e 'Disney+' sono lo stesso servizio)."""
+    cp = (raw_name or "").strip()
+    cp = re.sub(r"\s+(Amazon|Apple TV|Roku Premium)\s+Channel.*$", "", cp, flags=re.I)
+    cp = re.sub(r"\s+(Standard\s+)?with\s+Ads.*$", "", cp, flags=re.I)
+    cp = re.sub(r"\s+(Premium|Essential|Basic).*$", "", cp, flags=re.I)
+    cp = re.sub(r"\s*\(free\)\s*$", "", cp, flags=re.I).strip()
+    return JW_PROVIDER_ALIASES.get(cp, cp)
+
+
+def _parse_jw_offers(node):
+    out = {"ch": [], "it": [], "no": []}
+    for c_code, target_list in out.items():
+        seen_p = set()
+        for off in node.get(c_code) or []:
+            cp = normalize_jw_provider((off.get("package") or {}).get("clearName"))
+            if cp and cp not in seen_p:
+                seen_p.add(cp)
+                target_list.append({"name": cp, "link": off.get("standardWebURL") or ""})
+    return out["ch"], out["it"], out["no"]
+
+
+_JW_STATE = {"blocked": False}
+
+_JW_OFFERS_FIELDS = """
+            ch: offers(country: CH, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
+            it: offers(country: IT, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
+            no: offers(country: NO, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
+"""
+
+
+def fetch_justwatch_offers_by_ids(jw_ids):
+    """
+    Aggiorna in blocco le offerte CH/IT/NO tramite ID JustWatch (tm.../ts...) già noti,
+    senza passare dalla ricerca per titolo. Restituisce {jw_id: (ch, it, no)}; gli ID
+    non riconosciuti come film/serie vengono omessi.
+    """
+    if not jw_ids:
+        return {}
+    parts = [
+        f'n{i}: node(id: "{jid}") {{ __typename ... on MovieOrShow {{ {_JW_OFFERS_FIELDS} }} }}'
+        for i, jid in enumerate(jw_ids)
+    ]
+    resp = None
+    for attempt in range(3):
+        try:
+            resp = requests.post(
+                "https://apis.justwatch.com/graphql",
+                json={"query": "query {" + " ".join(parts) + "}"},
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=30,
+            )
+            if resp.status_code == 200:
+                break
+        except requests.RequestException:
+            resp = None
+        time.sleep(2 * (attempt + 1))
+    if resp is None:
+        raise requests.ConnectionError("JustWatch non raggiungibile")
+    resp.raise_for_status()
+    data = resp.json().get("data") or {}
+    result = {}
+    for i, jid in enumerate(jw_ids):
+        node = data.get(f"n{i}") or {}
+        if node.get("__typename") in ("Movie", "Show"):
+            result[jid] = _parse_jw_offers(node)
+    return result
+
+
+def fetch_justwatch_offers(imdb_id, query_title, return_id=False):
     """
     Interroga JustWatch GraphQL per CH, IT e NO verificando il match esatto su IMDb ID.
-    Restituisce (ch_flatrate, it_flatrate, no_flatrate, ok).
+    Restituisce (ch_flatrate, it_flatrate, no_flatrate, ok) e, con return_id=True,
+    anche l'ID JustWatch del titolo per i refresh successivi.
     """
     ch_flatrate, it_flatrate, no_flatrate = [], [], []
+
+    def _ret(ch_f, it_f, no_f, ok, jw_id=""):
+        return (ch_f, it_f, no_f, ok, jw_id) if return_id else (ch_f, it_f, no_f, ok)
+
     if not imdb_id or not query_title:
-        return ch_flatrate, it_flatrate, no_flatrate, False
+        return _ret(ch_flatrate, it_flatrate, no_flatrate, False)
     q_jw = """
     query($q: String!) {
       popularTitles(country: US, first: 6, filter: {searchQuery: $q}) {
         edges {
           node {
+            id
             content(country: US, language: "en") { externalIds { imdbId } }
             ch: offers(country: CH, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
             it: offers(country: IT, platform: WEB, filter: {monetizationTypes: [FLATRATE, FREE, ADS]}) { package { clearName } standardWebURL }
@@ -1439,40 +1525,43 @@ def fetch_justwatch_offers(imdb_id, query_title):
       }
     }
     """
-    try:
-        jw_resp = requests.post(
-            "https://apis.justwatch.com/graphql",
-            json={"query": q_jw, "variables": {"q": query_title}},
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=10,
-        )
-        if jw_resp.status_code != 200:
-            return ch_flatrate, it_flatrate, no_flatrate, False
-        edges = ((jw_resp.json().get("data") or {}).get("popularTitles") or {}).get("edges") or []
+    queries = [query_title]
+    plain_title = re.sub(r"[^\w\s']", " ", query_title)
+    plain_title = re.sub(r"\s+", " ", plain_title).strip()
+    if plain_title and plain_title != query_title:
+        queries.append(plain_title)
+    for q_text in queries:
+        edges = None
+        for attempt in range(3):
+            if _JW_STATE["blocked"]:
+                break
+            try:
+                jw_resp = requests.post(
+                    "https://apis.justwatch.com/graphql",
+                    json={"query": q_jw, "variables": {"q": q_text}},
+                    headers={"User-Agent": "Mozilla/5.0"},
+                    timeout=10,
+                )
+                if jw_resp.status_code == 200:
+                    edges = ((jw_resp.json().get("data") or {}).get("popularTitles") or {}).get("edges") or []
+                    break
+                if jw_resp.status_code == 403:
+                    # IP bloccato da JustWatch: inutile insistere in questa esecuzione
+                    _JW_STATE["blocked"] = True
+                    break
+            except Exception:
+                pass
+            time.sleep(1.5 * (attempt + 1))
+        if edges is None:
+            # JustWatch irraggiungibile o in rate-limit: meglio non toccare i dati esistenti
+            return _ret(ch_flatrate, it_flatrate, no_flatrate, False)
         for edge in edges:
             node = edge.get("node") or {}
             ext_tt = ((node.get("content") or {}).get("externalIds") or {}).get("imdbId")
             if ext_tt == imdb_id:
-                for c_code, target_list in (("ch", ch_flatrate), ("it", it_flatrate), ("no", no_flatrate)):
-                    seen_p = set()
-                    for off in node.get(c_code) or []:
-                        raw_p = ((off.get("package") or {}).get("clearName") or "").strip()
-                        if not raw_p:
-                            continue
-                        cp = re.sub(r"\s+(Amazon|Apple TV|Roku Premium)\s+Channel.*$", "", raw_p, flags=re.I)
-                        cp = re.sub(r"\s+(Standard\s+)?with\s+Ads.*$", "", cp, flags=re.I)
-                        cp = re.sub(r"\s+(Premium|Essential|Basic).*$", "", cp, flags=re.I).strip()
-                        if cp in ("Sky Showtime", "SkyShowtime"):
-                            cp = "SkyShowtime"
-                        if cp in ("Amazon Prime", "Amazon Prime Video"):
-                            cp = "Amazon Prime Video"
-                        if cp and cp not in seen_p:
-                            seen_p.add(cp)
-                            target_list.append({"name": cp, "link": off.get("standardWebURL") or ""})
-                return ch_flatrate, it_flatrate, no_flatrate, True
-        return ch_flatrate, it_flatrate, no_flatrate, False
-    except Exception:
-        return ch_flatrate, it_flatrate, no_flatrate, False
+                ch_flatrate, it_flatrate, no_flatrate = _parse_jw_offers(node)
+                return _ret(ch_flatrate, it_flatrate, no_flatrate, True, node.get("id") or "")
+    return _ret(ch_flatrate, it_flatrate, no_flatrate, False)
 
 
 def _fetch_trakt_user_lists(user_slug, req_headers):
@@ -1646,6 +1735,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         copy_it.pop("rubriche", None)
         copy_it.pop("director", None)
         copy_it.pop("watchnow_checked", None)
+        copy_it.pop("jw_id", None)
         if copy_it.get("orig_title") == copy_it.get("it_title"):
             copy_it.pop("orig_title", None)
         if copy_it.get("category") == "movie" and copy_it.get("media_type") == "movie":
@@ -1726,6 +1816,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
     done_vids = len(db_data.get("processed_videos", []))
     tot_vids = 11330  # 5499 (Frusciante) + 5831 (Alò + Criticoni + Marra + Victorlaszlo88)
     last_vid_label = f"#{done_vids} / {tot_vids}"
+    jw_ref = db_data.get("jw_refreshed_at") or ""
+    jw_refreshed_label = f"{jw_ref[8:10]}/{jw_ref[5:7]}/{jw_ref[:4]}" if len(jw_ref) == 10 else ""
 
     url_pfx = [
         ("a", "https://m.media-amazon.com/images/M/"),
@@ -2955,6 +3047,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
 </div>
 
 <script>
+const JW_REFRESHED = {json.dumps(jw_refreshed_label)};
 const ITEMS = (() => {{
   const PFX = {{
     a: 'https://m.media-amazon.com/images/M/',
@@ -3013,10 +3106,15 @@ let streamCountry = localStorage.getItem('momo_vault_country') || 'CH';
 let mySubsActive = false;
 let savedSubs = new Set();
 
+const PROV_ALIASES = {{ 'Disney Plus': 'Disney+', 'Paramount Plus': 'Paramount+', 'Sky Showtime': 'SkyShowtime', 'Amazon Prime': 'Amazon Prime Video' }};
+function canonProv(n) {{
+  const s = String(n || '').replace(/\s*\(free\)\s*$/i, '').trim();
+  return PROV_ALIASES[s] || s;
+}}
 function loadSavedSubs() {{
   try {{
     const raw = JSON.parse(localStorage.getItem('momo_vault_subs_' + streamCountry) || '[]');
-    savedSubs = new Set(Array.isArray(raw) ? raw : []);
+    savedSubs = new Set(Array.isArray(raw) ? raw.map(canonProv) : []);
   }} catch (_) {{
     savedSubs = new Set();
   }}
@@ -3895,6 +3993,7 @@ window.openBlindModal = async function(idx) {{
         ${{m.cast ? `<div style="font-size:13px;color:var(--muted);">👥 <strong>Cast:</strong> ${{escapeHtmlStr(m.cast)}}</div>` : ''}}
         <div class="blind-plot">${{plotHtml}}</div>
         ${{streamBtns ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">${{streamBtns}}</div>` : `<div style="font-size:12.5px;color:var(--muted);">Nessun abbonamento flatrate attivo in ${{streamCountry}} al momento.</div>`}}
+        ${{JW_REFRESHED ? `<div style="font-size:11.5px;color:var(--muted);">📡 Piattaforme verificate su JustWatch il ${{JW_REFRESHED}}</div>` : ''}}
         <div style="margin-top:4px;font-size:12.5px;">
           ${{traktUrl ? `<a href="${{traktUrl}}" target="_blank" rel="noopener" style="color:#8b949e;text-decoration:none;">Segna come visto su Trakt ↗</a>` : ''}}
         </div>

@@ -738,16 +738,20 @@ def sync_personal_recommendations_to_db(db_data, ratings_imdb, max_new_jw=220):
         jw_targets = new_cards[:max_new_jw]
         if jw_targets:
             def _jw_one(c):
-                ch_f, it_f, no_f, ok = cd.fetch_justwatch_offers(c["imdb_id"], c["orig_title"] or c["it_title"])
-                return c["id"], c["imdb_id"], ch_f, it_f, no_f, ok
+                ch_f, it_f, no_f, ok, jw_id = cd.fetch_justwatch_offers(
+                    c["imdb_id"], c["orig_title"] or c["it_title"], return_id=True
+                )
+                return c["id"], c["imdb_id"], ch_f, it_f, no_f, ok, jw_id
 
             with ThreadPoolExecutor(max_workers=10) as pool:
-                for cid, ctt, ch_f, it_f, no_f, ok in pool.map(_jw_one, jw_targets):
+                for cid, ctt, ch_f, it_f, no_f, ok, jw_id in pool.map(_jw_one, jw_targets):
                     jw_checked[ctt] = today_s
                     if ok and cid in items:
                         items[cid]["ch_flatrate"] = ch_f
                         items[cid]["it_flatrate"] = it_f
                         items[cid]["no_flatrate"] = no_f
+                        if jw_id:
+                            items[cid]["jw_id"] = jw_id
 
         # Arricchisci i registi via Wikidata SPARQL per il filtro registi (nascosti in home!)
         try:
