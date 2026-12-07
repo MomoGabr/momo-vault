@@ -738,12 +738,18 @@ def sync_personal_recommendations_to_db(db_data, ratings_imdb, max_new_jw=220):
         jw_targets = new_cards[:max_new_jw]
         if jw_targets:
             def _jw_one(c):
+                time.sleep(0.2)
                 ch_f, it_f, no_f, ok, jw_id = cd.fetch_justwatch_offers(
-                    c["imdb_id"], c["orig_title"] or c["it_title"], return_id=True
+                    c["imdb_id"],
+                    c["orig_title"] or c["it_title"],
+                    return_id=True,
+                    year=c.get("year") if isinstance(c.get("year"), int) else None,
+                    category=c.get("category") or "movie",
+                    alt_title=c.get("it_title") or "",
                 )
                 return c["id"], c["imdb_id"], ch_f, it_f, no_f, ok, jw_id
 
-            with ThreadPoolExecutor(max_workers=10) as pool:
+            with ThreadPoolExecutor(max_workers=2) as pool:
                 for cid, ctt, ch_f, it_f, no_f, ok, jw_id in pool.map(_jw_one, jw_targets):
                     jw_checked[ctt] = today_s
                     if ok and cid in items:

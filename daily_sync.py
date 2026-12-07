@@ -10,6 +10,7 @@ import html
 import json
 import os
 import re
+import time
 from zoneinfo import ZoneInfo
 import requests
 
@@ -443,13 +444,14 @@ def _apply_offers(item, ch_f, it_f, no_f):
     return old_ch != [p.get("name") for p in ch_f]
 
 
-def refresh_streaming_catalog(db_data, max_search=300, id_chunk=40):
+def refresh_streaming_catalog(db_data, max_search=200, id_chunk=300):
     """
-    Aggiorna OGNI GIORNO le piattaforme CH / IT / NO di tutti i titoli del Vault.
-    1) Titoli con ID JustWatch noto: refresh completo in blocco (40 titoli per richiesta).
-    2) Titoli senza ID: ricerca per titolo + match IMDb per recuperare l'ID (max_search al giorno,
-       prima i non visti e le uscite recenti), così dal giorno dopo entrano nel refresh completo.
+    Aggiorna OGNI GIORNO le piattaforme CH / IT / NO di tutti i titoli del Vault senza rate-limit:
+    1) Valida i jw_id (tm=film, ts=serie), rimuove vecchi link watchnow.trakt.tv e separa i canali extra.
+    2) Titoli con ID JustWatch noto: refresh completo via `nodes(ids)` da 300 titoli/richiesta (~35 richieste totali).
+    3) Titoli senza ID: ricerca filtrata per tipo (MOVIE/SHOW) con IMDb + fallback titolo/anno.
     """
+    cd._JW_STATE["blocked"] = False
     jw_checked = db_data.setdefault("jw_checked", {})
     today_str = today_ch_str()
     items = db_data.get("items", {})
@@ -459,42 +461,40 @@ def refresh_streaming_catalog(db_data, max_search=300, id_chunk=40):
         (k, it) for k, it in items.items()
         if it.get("category") in ("movie", "show") and it.get("imdb_id")
     ]
-    # Uniforma i nomi piattaforma anche sui titoli non ancora riletti (Disney Plus → Disney+, ecc.)
     for _, it in av_items:
+        jid = it.get("jw_id") or ""
+        expected_pfx = "ts" if it.get("category") == "show" else "tm"
+        if jid and not jid.startswith(expected_pfx):
+            # Era agganciato al tipo sbagliato (es. film omonimo invece della serie): riazzera
+            it.pop("jw_id", None)
+            it["ch_flatrate"] = []
+            it["it_flatrate"] = []
+            it["no_flatrate"] = []
+            jw_checked.pop(it["imdb_id"], None)
         for fk in ("ch_flatrate", "it_flatrate", "no_flatrate"):
-            offs, seen, clean = it.get(fk) or [], set(), []
-            for p in offs:
-                nm = cd.normalize_jw_provider(p.get("name"))
-                if nm and nm not in seen:
-                    seen.add(nm)
-                    clean.append({**p, "name": nm})
-            if offs:
-                it[fk] = clean
+            if it.get(fk):
+                it[fk] = cd.clean_offer_list(it[fk])
 
     with_id = [(k, it) for k, it in av_items if it.get("jw_id")]
     chunks = [with_id[i:i + id_chunk] for i in range(0, len(with_id), id_chunk)]
 
-    def _refresh_chunk(chunk):
-        try:
-            return chunk, cd.fetch_justwatch_offers_by_ids([it["jw_id"] for _, it in chunk])
-        except Exception:
-            return chunk, None
-
     updated_ch = refreshed = failed = 0
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        for chunk, res in pool.map(_refresh_chunk, chunks):
-            if res is None:
-                failed += len(chunk)
+    for idx, chunk in enumerate(chunks):
+        if idx > 0:
+            time.sleep(0.25)
+        try:
+            res = cd.fetch_justwatch_offers_by_ids([it["jw_id"] for _, it in chunk])
+        except Exception:
+            failed += len(chunk)
+            continue
+        for _, it in chunk:
+            offers = res.get(it["jw_id"])
+            if offers is None:
+                it.pop("jw_id", None)
                 continue
-            for _, it in chunk:
-                offers = res.get(it["jw_id"])
-                if offers is None:
-                    # ID non più valido: torna alla ricerca per titolo
-                    it.pop("jw_id", None)
-                    continue
-                updated_ch += _apply_offers(it, *offers)
-                jw_checked[it["imdb_id"]] = today_str
-                refreshed += 1
+            updated_ch += _apply_offers(it, *offers)
+            jw_checked[it["imdb_id"]] = today_str
+            refreshed += 1
 
     candidates = []
     for k, it in av_items:
@@ -505,20 +505,40 @@ def refresh_streaming_catalog(db_data, max_search=300, id_chunk=40):
         if not q_title or jw_checked.get(tt) == today_str:
             continue
         yr = it.get("year") if isinstance(it.get("year"), int) else 0
-        candidates.append((tt in watched, jw_checked.get(tt, ""), -yr, k, tt, q_title, it.get("it_title") or ""))
-    candidates.sort(key=lambda x: (x[0], x[1], x[2]))
+        has_unverified_offers = bool(it.get("ch_flatrate") or it.get("it_flatrate") or it.get("no_flatrate"))
+        candidates.append((
+            not has_unverified_offers,
+            tt in watched,
+            jw_checked.get(tt, ""),
+            -yr,
+            k,
+            tt,
+            q_title,
+            it.get("it_title") or "",
+            yr or None,
+            it.get("category") or "movie",
+        ))
+    candidates.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
     batch = candidates[:max_search]
 
     def _search_one(row):
-        *_, item_key, imdb_id, q_t, it_t = row
-        res = cd.fetch_justwatch_offers(imdb_id, q_t, return_id=True)
-        if not res[3] and it_t and it_t != q_t:
-            res = cd.fetch_justwatch_offers(imdb_id, it_t, return_id=True)
+        *_, item_key, imdb_id, q_t, it_t, yr_val, cat_val = row
+        time.sleep(0.2)
+        res = cd.fetch_justwatch_offers(
+            imdb_id,
+            q_t,
+            return_id=True,
+            year=yr_val,
+            category=cat_val,
+            alt_title=it_t,
+        )
         return (item_key, imdb_id) + tuple(res)
 
     found = 0
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         for item_key, imdb_id, ch_f, it_f, no_f, matched, jw_id in pool.map(_search_one, batch):
+            if cd._JW_STATE.get("blocked"):
+                break
             jw_checked[imdb_id] = today_str
             if matched and item_key in items:
                 updated_ch += _apply_offers(items[item_key], ch_f, it_f, no_f)
@@ -526,7 +546,9 @@ def refresh_streaming_catalog(db_data, max_search=300, id_chunk=40):
                     items[item_key]["jw_id"] = jw_id
                 found += 1
 
-    if refreshed:
+    if refreshed and failed == 0:
+        db_data["jw_refreshed_at"] = today_str
+    elif refreshed and not db_data.get("jw_refreshed_at"):
         db_data["jw_refreshed_at"] = today_str
     missing = sum(1 for _, it in av_items if not it.get("jw_id"))
     print(
