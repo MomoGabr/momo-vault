@@ -706,9 +706,18 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt, by_im
       display: inline-block; padding: 2px 8px; border-radius: 999px;
       background: #1f3a2c; color: #56d364; font-size: 0.8rem; font-weight: 600; text-decoration: none;
     }}
+    td.ch .plat.mine {{
+      background: rgba(245, 197, 24, 0.18); color: #fde047; border: 1px solid #f5c518;
+    }}
     td.ch .muted {{ color: #6e7681; }}
     td.source a {{ color: #c9d1d9; text-decoration: none; }}
     td a:hover {{ text-decoration: underline; }}
+    .subs-btn {{
+      display: inline-flex; align-items: center; gap: 5px; margin-left: 8px;
+      padding: 4px 10px; border-radius: 999px; border: 1px solid #30363d;
+      background: #21262d; color: #e6edf3; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }}
+    .subs-btn.active {{ border-color: #f5c518; background: rgba(245, 197, 24, 0.16); color: #fde047; }}
   </style>
 </head>
 <body>
@@ -720,6 +729,7 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt, by_im
       👁️ Visti Trakt: <strong>{total_watched_fmt}</strong> &nbsp;·&nbsp;
       ⏱️ Sync: <strong>1x / giorno</strong>{warn_html} &nbsp;·&nbsp;
       <a href="./">← Apri Dashboard</a>
+      <button type="button" id="btnMySubsDaily" class="subs-btn" style="display:none;" onclick="toggleDailySubs()"></button>
     </div>
     <div class="table-wrap">
       <table>
@@ -732,12 +742,50 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt, by_im
             <th>Video / Recensione</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody id="dailyTbody">
           {rows_joined}
         </tbody>
       </table>
     </div>
   </div>
+  <script>
+  (function() {{
+    const ALIAS = {{ 'Disney Plus': 'Disney+', 'Paramount Plus': 'Paramount+', 'Sky Showtime': 'SkyShowtime', 'Amazon Prime': 'Amazon Prime Video', 'Apple TV': 'Apple TV+', 'Apple TV Plus': 'Apple TV+', 'MGM Plus': 'MGM+' }};
+    let subs = [];
+    try {{
+      const raw = JSON.parse(localStorage.getItem('momo_vault_subs_CH') || '[]');
+      if (Array.isArray(raw)) subs = raw.map(s => ALIAS[String(s).trim()] || String(s).trim()).filter(Boolean);
+    }} catch (_) {{}}
+    if (!subs.length) return;
+    const subSet = new Set(subs);
+    const btn = document.getElementById('btnMySubsDaily');
+    let onlyMine = true;
+    document.querySelectorAll('td.ch .plat').forEach(el => {{
+      const nm = el.textContent.trim();
+      if (subSet.has(nm)) {{
+        el.classList.add('mine');
+        el.textContent = '⭐ ' + nm;
+      }}
+    }});
+    function apply() {{
+      if (btn) {{
+        btn.style.display = 'inline-flex';
+        btn.classList.toggle('active', onlyMine);
+        btn.textContent = '⭐ I Miei (' + subs.slice(0, 3).join(' · ') + (subs.length > 3 ? ' +' + (subs.length - 3) : '') + ')';
+      }}
+      document.querySelectorAll('#dailyTbody tr').forEach(tr => {{
+        if (!onlyMine) {{ tr.style.display = ''; return; }}
+        tr.style.display = tr.querySelector('td.ch .plat.mine') ? '' : 'none';
+      }});
+    }}
+    window.toggleDailySubs = function() {{
+      onlyMine = !onlyMine;
+      try {{ sessionStorage.setItem('momo_vault_daily_paused', onlyMine ? '0' : '1'); }} catch (_) {{}}
+      apply();
+    }};
+    apply();
+  }})();
+  </script>
 </body>
 </html>
 """

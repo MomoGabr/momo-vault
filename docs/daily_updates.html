@@ -33,9 +33,18 @@
       display: inline-block; padding: 2px 8px; border-radius: 999px;
       background: #1f3a2c; color: #56d364; font-size: 0.8rem; font-weight: 600; text-decoration: none;
     }
+    td.ch .plat.mine {
+      background: rgba(245, 197, 24, 0.18); color: #fde047; border: 1px solid #f5c518;
+    }
     td.ch .muted { color: #6e7681; }
     td.source a { color: #c9d1d9; text-decoration: none; }
     td a:hover { text-decoration: underline; }
+    .subs-btn {
+      display: inline-flex; align-items: center; gap: 5px; margin-left: 8px;
+      padding: 4px 10px; border-radius: 999px; border: 1px solid #30363d;
+      background: #21262d; color: #e6edf3; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .subs-btn.active { border-color: #f5c518; background: rgba(245, 197, 24, 0.16); color: #fde047; }
   </style>
 </head>
 <body>
@@ -43,10 +52,11 @@
     <h1>🎬 Momo Vault — Registro Aggiornamenti</h1>
     <div class="meta">
       🔄 Ultimo refresh: <strong>2026-12-07</strong> &nbsp;·&nbsp;
-      📚 Opere nel Vault: <strong>10.464</strong> &nbsp;·&nbsp;
+      📚 Opere nel Vault: <strong>10.463</strong> &nbsp;·&nbsp;
       👁️ Visti Trakt: <strong>346</strong> &nbsp;·&nbsp;
       ⏱️ Sync: <strong>1x / giorno</strong> &nbsp;·&nbsp;
       <a href="./">← Apri Dashboard</a>
+      <button type="button" id="btnMySubsDaily" class="subs-btn" style="display:none;" onclick="toggleDailySubs()"></button>
     </div>
     <div class="table-wrap">
       <table>
@@ -59,7 +69,7 @@
             <th>Video / Recensione</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody id="dailyTbody">
           <tr><td class="date">2026-12-05</td><td class="creator">🟣 Piero Scaruffi</td><td class="work"><a href="https://app.trakt.tv/movies/tt36456563" target="_blank" rel="noopener">Magellan (2025)</a></td><td class="ch"><span class="muted">—</span></td><td class="source"><a href="https://www.scaruffi.com/cinema/best25.html" target="_blank" rel="noopener">🔗 Scheda Scaruffi (7.1/10)</a></td></tr>
 <tr><td class="date">2026-12-04</td><td class="creator">🟡 Roger Ebert</td><td class="work"><a href="https://app.trakt.tv/movies/tt39150251" target="_blank" rel="noopener">Jane Elliott Against the World (2026)</a></td><td class="ch"><span class="muted">—</span></td><td class="source"><a href="https://www.rogerebert.com/reviews/jane-elliott-against-the-world-documentary-movie-review-2026" target="_blank" rel="noopener">🔗 Recensione (★ 3.5/4)</a></td></tr>
 <tr><td class="date">2026-12-04</td><td class="creator">🟡 Roger Ebert</td><td class="work"><a href="https://app.trakt.tv/movies/tt37969239" target="_blank" rel="noopener">The Bend in the River (2025)</a></td><td class="ch"><a class="plat" href="https://www.netflix.com/title/82832148" target="_blank" rel="noopener">Netflix</a></td><td class="source"><a href="https://www.rogerebert.com/reviews/the-bend-in-the-river-documentary-film-review-2026" target="_blank" rel="noopener">🔗 Recensione (★ 3.5/4)</a></td></tr>
@@ -161,5 +171,43 @@
       </table>
     </div>
   </div>
+  <script>
+  (function() {
+    const ALIAS = { 'Disney Plus': 'Disney+', 'Paramount Plus': 'Paramount+', 'Sky Showtime': 'SkyShowtime', 'Amazon Prime': 'Amazon Prime Video', 'Apple TV': 'Apple TV+', 'Apple TV Plus': 'Apple TV+', 'MGM Plus': 'MGM+' };
+    let subs = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem('momo_vault_subs_CH') || '[]');
+      if (Array.isArray(raw)) subs = raw.map(s => ALIAS[String(s).trim()] || String(s).trim()).filter(Boolean);
+    } catch (_) {}
+    if (!subs.length) return;
+    const subSet = new Set(subs);
+    const btn = document.getElementById('btnMySubsDaily');
+    let onlyMine = true;
+    document.querySelectorAll('td.ch .plat').forEach(el => {
+      const nm = el.textContent.trim();
+      if (subSet.has(nm)) {
+        el.classList.add('mine');
+        el.textContent = '⭐ ' + nm;
+      }
+    });
+    function apply() {
+      if (btn) {
+        btn.style.display = 'inline-flex';
+        btn.classList.toggle('active', onlyMine);
+        btn.textContent = '⭐ I Miei (' + subs.slice(0, 3).join(' · ') + (subs.length > 3 ? ' +' + (subs.length - 3) : '') + ')';
+      }
+      document.querySelectorAll('#dailyTbody tr').forEach(tr => {
+        if (!onlyMine) { tr.style.display = ''; return; }
+        tr.style.display = tr.querySelector('td.ch .plat.mine') ? '' : 'none';
+      });
+    }
+    window.toggleDailySubs = function() {
+      onlyMine = !onlyMine;
+      try { sessionStorage.setItem('momo_vault_daily_paused', onlyMine ? '0' : '1'); } catch (_) {}
+      apply();
+    };
+    apply();
+  })();
+  </script>
 </body>
 </html>

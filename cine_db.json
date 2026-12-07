@@ -449,7 +449,8 @@
         "Drama",
         "History"
       ],
-      "jw_id": "tm1111989"
+      "jw_id": "tm1111989",
+      "director": "Christopher Nolan"
     },
     "movie:superman:tt5950044": {
       "id": "movie:superman:tt5950044",
@@ -2367,7 +2368,8 @@
         "Crime",
         "Thriller"
       ],
-      "jw_id": "tm56184"
+      "jw_id": "tm56184",
+      "director": "Christopher Nolan"
     },
     "movie:l'esorcista:tt0070047": {
       "id": "movie:l'esorcista:tt0070047",
@@ -7067,7 +7069,8 @@
         "Thriller"
       ],
       "no_flatrate": [],
-      "jw_id": "tm19313"
+      "jw_id": "tm19313",
+      "director": "Christopher Nolan"
     },
     "movie:dunkirk:tt5013056": {
       "id": "movie:dunkirk:tt5013056",
@@ -7195,7 +7198,8 @@
         "Drama",
         "History"
       ],
-      "jw_id": "tm232797"
+      "jw_id": "tm232797",
+      "director": "Christopher Nolan"
     },
     "movie:inception:tt1375666": {
       "id": "movie:inception:tt1375666",
@@ -7337,7 +7341,8 @@
         "Sci-Fi",
         "Thriller"
       ],
-      "jw_id": "tm92641"
+      "jw_id": "tm92641",
+      "director": "Christopher Nolan"
     },
     "movie:ex_machina:tt0470752": {
       "id": "movie:ex_machina:tt0470752",
@@ -7580,7 +7585,8 @@
         "Mystery",
         "Sci-Fi"
       ],
-      "jw_id": "tm22747"
+      "jw_id": "tm22747",
+      "director": "Christopher Nolan"
     },
     "movie:taxi driver:tt0075314": {
       "id": "movie:taxi driver:tt0075314",
@@ -14212,7 +14218,8 @@
         "Adventure",
         "Sci-Fi"
       ],
-      "jw_id": "tm157099"
+      "jw_id": "tm157099",
+      "director": "Christopher Nolan"
     },
     "movie:spider-man: across the spider-verse:tt9362722": {
       "id": "movie:spider-man: across the spider-verse:tt9362722",
@@ -15006,7 +15013,8 @@
         "Crime",
         "Drama"
       ],
-      "jw_id": "tm11005"
+      "jw_id": "tm11005",
+      "director": "Michael Mann, Joel Kramer"
     },
     "movie:joker:tt7286456": {
       "id": "movie:joker:tt7286456",
@@ -15921,7 +15929,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Rosemary%27s%20Baby"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Paramount+",
@@ -20738,7 +20746,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm88729"
+      "jw_id": "tm88729",
+      "director": "Michael Mann, Bryan H. Carroll"
     },
     "movie:i guerrieri della notte:tt0080120": {
       "id": "movie:i guerrieri della notte:tt0080120",
@@ -21516,7 +21525,8 @@
         "Drama",
         "Thriller"
       ],
-      "jw_id": "tm239727"
+      "jw_id": "tm239727",
+      "director": "Tom Ford"
     },
     "movie:l'evocazione - the conjuring:tt1457767": {
       "id": "movie:l'evocazione - the conjuring:tt1457767",
@@ -23539,7 +23549,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Chinatown"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Paramount+",
@@ -24296,7 +24306,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Late%20Spring"
         }
       ],
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "it_flatrate": [
         {
           "name": "MUBI",
@@ -25460,7 +25470,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Wild%20Tales"
         }
       ],
-      "director": "Damián Szifron, Damián Szifrón",
+      "director": "Damián Szifron",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [
@@ -26229,7 +26239,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Drive%20My%20Car"
         }
       ],
-      "director": "Ryusuke Hamaguchi, Ryūsuke Hamaguchi",
+      "director": "Ryusuke Hamaguchi",
       "it_flatrate": [
         {
           "name": "MYmovies One",
@@ -37191,7 +37201,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Alien%3A%20Romulus"
         }
       ],
-      "director": "Fede Álvarez, Fede Alvarez",
+      "director": "Fede Álvarez",
       "it_flatrate": [
         {
           "name": "Disney+",
@@ -40317,7 +40327,8 @@
         "Adventure",
         "Horror"
       ],
-      "jw_id": "tm19698"
+      "jw_id": "tm19698",
+      "director": "John McTiernan, Craig R. Baxley"
     },
     "movie:take shelter:tt1675192": {
       "id": "movie:take shelter:tt1675192",
@@ -44455,7 +44466,8 @@
         "Mystery",
         "Thriller"
       ],
-      "jw_id": "tm47035"
+      "jw_id": "tm47035",
+      "director": "Christopher Nolan"
     },
     "movie:bakjwi:tt0762073": {
       "id": "movie:bakjwi:tt0762073",
@@ -44886,7 +44898,8 @@
         "Sci-Fi",
         "Thriller"
       ],
-      "jw_id": "tm455670"
+      "jw_id": "tm455670",
+      "director": "Christopher Nolan"
     },
     "movie:metropolis:tt0293416": {
       "id": "movie:metropolis:tt0293416",
@@ -44944,7 +44957,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Metropolis"
         }
       ],
-      "director": "Rintaro, Rintarō",
+      "director": "Rintaro",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 104.2,
@@ -47092,7 +47105,7 @@
           "external_rec_url": "https://movielens.org/movies?q=The%20Tenant"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Paramount+",
@@ -58621,7 +58634,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Raise%20the%20Red%20Lantern"
         }
       ],
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 123.5,
@@ -61844,7 +61857,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Repulsion"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "no_flatrate": [
         {
@@ -62017,7 +62030,7 @@
           "mentioned_as": "Alita- Angelo della Battaglia"
         }
       ],
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "it_flatrate": [
         {
           "name": "Disney+",
@@ -66278,7 +66291,8 @@
         "Drama",
         "History"
       ],
-      "jw_id": "tm231790"
+      "jw_id": "tm231790",
+      "director": "Michael Mann, Alexander Witt"
     },
     "movie:bombshell - la voce dello scandalo:tt6394270": {
       "id": "movie:bombshell - la voce dello scandalo:tt6394270",
@@ -68034,7 +68048,8 @@
         "Crime",
         "Drama"
       ],
-      "jw_id": "tm131038"
+      "jw_id": "tm131038",
+      "director": "Michael Mann, Michael Waxman"
     },
     "movie:father and son:tt2331143": {
       "id": "movie:father and son:tt2331143",
@@ -69188,7 +69203,7 @@
           "mentioned_as": "LILO & STITCH"
         }
       ],
-      "director": "Dean Fleischer Camp, Dean Fleischer-Camp",
+      "director": "Dean Fleischer-Camp",
       "it_flatrate": [
         {
           "name": "Disney+",
@@ -71872,7 +71887,8 @@
         "Adventure",
         "Drama"
       ],
-      "jw_id": "tm1544003"
+      "jw_id": "tm1544003",
+      "director": "Christopher Nolan"
     },
     "movie:spider-man - homecoming:tt2250912": {
       "id": "movie:spider-man - homecoming:tt2250912",
@@ -72770,7 +72786,8 @@
         "History"
       ],
       "no_flatrate": [],
-      "jw_id": "tm60292"
+      "jw_id": "tm60292",
+      "director": "Ben Affleck"
     },
     "movie:una donna promettente:tt9620292": {
       "id": "movie:una donna promettente:tt9620292",
@@ -73381,7 +73398,7 @@
           "external_rec_url": "https://movielens.org/movies?q=I%20Saw%20the%20Devil"
         }
       ],
-      "director": "Kim Ji-woon, Kim Ji-Woon",
+      "director": "Kim Ji-woon",
       "it_flatrate": [
         {
           "name": "CG TV STREAMING",
@@ -74569,7 +74586,7 @@
           "external_rec_url": "https://movielens.org/movies?q=One%20Cut%20of%20the%20Dead"
         }
       ],
-      "director": "Shinichiro Ueda, Shin'ichirô Ueda",
+      "director": "Shinichiro Ueda",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -76272,7 +76289,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Death%20and%20the%20Maiden"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Raro Video (Prime Channel)",
@@ -76687,7 +76704,7 @@
           "external_rec_url": "https://movielens.org/movies?q=The%20Ghost%20Writer"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 99.8,
@@ -77422,7 +77439,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Carnage"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [
@@ -78346,7 +78363,8 @@
         "Drama",
         "Thriller"
       ],
-      "jw_id": "tm101190"
+      "jw_id": "tm101190",
+      "director": "Ben Affleck, Alexander Witt"
     },
     "movie:harry potter e i doni della morte parte 2:tt1201607": {
       "id": "movie:harry potter e i doni della morte parte 2:tt1201607",
@@ -81423,7 +81441,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Tetsuo%3A%20The%20Iron%20Man"
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [
         {
           "name": "Raro Video (Prime Channel)",
@@ -81506,7 +81524,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Knife%20in%20the%20Water"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [
@@ -86913,7 +86931,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Bitter%20Moon"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 101.0,
@@ -89117,7 +89135,7 @@
           "external_rec_url": "https://movielens.org/movies?q=A%20Tale%20of%20Two%20Sisters"
         }
       ],
-      "director": "Kim Ji-woon, Kim Ji-Woon",
+      "director": "Kim Ji-woon",
       "it_flatrate": [],
       "no_flatrate": [
         {
@@ -99789,7 +99807,7 @@
           "external_rec_url": "https://movielens.org/movies?q=The%20Pianist"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [
@@ -100010,7 +100028,8 @@
         "Crime",
         "Thriller"
       ],
-      "jw_id": "tm39888"
+      "jw_id": "tm39888",
+      "director": "Christopher Nolan"
     },
     "movie:memorie di un assassino:tt0353969": {
       "id": "movie:memorie di un assassino:tt0353969",
@@ -100338,7 +100357,7 @@
       "it_title": "Insider - Dietro la verità",
       "orig_title": "The Insider",
       "year": 1999,
-      "director": "",
+      "director": "Michael Mann",
       "cast": "Russell Crowe, Al Pacino",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZGY3ZjEyODAtNjAwMC00ZTEwLTg3NDctYzMzYTZkMjBmZDQwXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -106034,7 +106053,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Akira"
         }
       ],
-      "director": "Katsuhiro Otomo, Katsuhiro Ōtomo",
+      "director": "Katsuhiro Ōtomo",
       "it_flatrate": [
         {
           "name": "dAnime (Prime Channel)",
@@ -109393,7 +109412,7 @@
       "it_title": "CODA - I segni del cuore",
       "orig_title": "CODA",
       "year": 2021,
-      "director": "Siân Héder, Sian Heder",
+      "director": "Sian Heder",
       "cast": "Emilia Jones, Marlee Matlin",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BNzIzOTNjOTQtM2QzOC00NjFlLTljZDUtZmI4Yjg1YTkyMTBiXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -109508,7 +109527,7 @@
       "it_title": "Vivere!",
       "orig_title": "To Live",
       "year": 1994,
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "cast": "You Ge, Gong Li",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMjZlNzNmMTktNzQzZC00YWI2LTkyMmYtMGYwZjhjNzA0MDU0XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -110082,7 +110101,7 @@
       "it_title": "Hero",
       "orig_title": "Hero",
       "year": 2002,
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "cast": "Jet Li, Tony Leung Chiu-wai",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BYTlkZWVjYzQtZmI1My00MGM2LTlmZjEtNjU1M2Y1MTRkNmZjXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -116371,7 +116390,7 @@
           "mentioned_as": "El Mariachi"
         }
       ],
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 99.9,
@@ -116477,7 +116496,8 @@
           "link": "https://www.strim.no/film/1007336:vod/die-hard-mega-hard"
         }
       ],
-      "jw_id": "tm8637"
+      "jw_id": "tm8637",
+      "director": "John McTiernan, Terry Leonard"
     },
     "movie:men in black:tt0119654": {
       "id": "movie:men in black:tt0119654",
@@ -118059,7 +118079,8 @@
         "Thriller"
       ],
       "no_flatrate": [],
-      "jw_id": "tm135307"
+      "jw_id": "tm135307",
+      "director": "Michael Mann"
     },
     "movie:malcolm & marie:tt12676326": {
       "id": "movie:malcolm & marie:tt12676326",
@@ -119146,7 +119167,7 @@
           "mentioned_as": "L'Ufficiale e la Spia"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Rai Play",
@@ -119922,7 +119943,7 @@
           "mentioned_as": "Venere in Pelliccia"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Rai Play",
@@ -120079,7 +120100,7 @@
           "mentioned_as": "Inexorable"
         }
       ],
-      "director": "Fabrice Du Welz, Fabrice du Welz",
+      "director": "Fabrice Du Welz",
       "it_flatrate": [
         {
           "name": "Serial Killer (Prime Channel)",
@@ -122461,7 +122482,8 @@
         "Comedy"
       ],
       "no_flatrate": [],
-      "jw_id": "tm187187"
+      "jw_id": "tm187187",
+      "director": "John McTiernan, Vic Armstrong"
     },
     "movie:scream - chi urla muore:tt0117571": {
       "id": "movie:scream - chi urla muore:tt0117571",
@@ -125869,7 +125891,7 @@
           "mentioned_as": "The Age of Shadows"
         }
       ],
-      "director": "Kim Ji-woon, Kim Ji-Woon",
+      "director": "Kim Ji-woon",
       "it_flatrate": [],
       "sim_imdbs": [
         "tt2290840",
@@ -130370,7 +130392,7 @@
           "mentioned_as": "Frantic"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 96.6,
@@ -133467,7 +133489,8 @@
       "genres": [
         "Fantasy",
         "Sci-Fi"
-      ]
+      ],
+      "director": "Luna Gualano"
     },
     "movie:shazam!:tt0448115": {
       "id": "movie:shazam!:tt0448115",
@@ -135730,7 +135753,7 @@
           "mentioned_as": "All of a Sudden"
         }
       ],
-      "director": "Ryusuke Hamaguchi, Ryūsuke Hamaguchi",
+      "director": "Ryusuke Hamaguchi",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [],
@@ -140551,7 +140574,7 @@
           "external_rec_url": "https://movielens.org/movies?q=The%20Good%2C%20the%20Bad%2C%20the%20Weird"
         }
       ],
-      "director": "Kim Ji-woon, Kim Ji-Woon",
+      "director": "Kim Ji-woon",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 101.9,
@@ -140676,7 +140699,7 @@
           "external_rec_url": "https://movielens.org/movies?q=A%20Bittersweet%20Life"
         }
       ],
-      "director": "Kim Ji-woon, Kim Ji-Woon",
+      "director": "Kim Ji-woon",
       "it_flatrate": [
         {
           "name": "Far East (Prime Channel)",
@@ -144908,7 +144931,7 @@
           "external_rec_url": "https://movielens.org/movies?q=The%20Ballad%20of%20Narayama"
         }
       ],
-      "director": "Shohei Imamura, Shōhei Imamura",
+      "director": "Shohei Imamura",
       "it_flatrate": [
         {
           "name": "Raro Video (Prime Channel)",
@@ -145536,7 +145559,8 @@
         "Romance",
         "Thriller"
       ],
-      "jw_id": "tm132107"
+      "jw_id": "tm132107",
+      "director": "Tom Ford"
     },
     "movie:elizabeth:tt0127536": {
       "id": "movie:elizabeth:tt0127536",
@@ -147377,7 +147401,8 @@
         "Mystery"
       ],
       "no_flatrate": [],
-      "jw_id": "tm81013"
+      "jw_id": "tm81013",
+      "director": "Ben Affleck"
     },
     "movie:invictus - l'invincibile:tt1057500": {
       "id": "movie:invictus - l'invincibile:tt1057500",
@@ -153297,7 +153322,8 @@
         "Adventure",
         "Drama"
       ],
-      "jw_id": "tm124262"
+      "jw_id": "tm124262",
+      "director": "Michael Mann, Gusmano Cesaretti"
     },
     "movie:juno:tt0467406": {
       "id": "movie:juno:tt0467406",
@@ -157840,7 +157866,7 @@
           "external_rec_url": "https://movielens.org/movies?q=An%20Autumn%20Afternoon"
         }
       ],
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "it_flatrate": [
         {
           "name": "Plex",
@@ -158937,7 +158963,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm190218"
+      "jw_id": "tm190218",
+      "director": "Nanni Moretti"
     },
     "movie:getaway!:tt0068638": {
       "id": "movie:getaway!:tt0068638",
@@ -160929,7 +160956,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Cul-de-sac"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [
@@ -174494,7 +174521,7 @@
       "it_title": "La vita sognata degli angeli",
       "orig_title": "The Dreamlife of Angels",
       "year": 1998,
-      "director": "Erick Zonca, Érick Zonca",
+      "director": "Erick Zonca",
       "cast": "Élodie Bouchez, Natacha Régnier",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZWY4ZWU2NGUtYzk2OS00Yzc3LTlmYjUtOWQ5NzMwMjE1ZDZmXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -177425,7 +177452,7 @@
       "it_title": "Il tempo del raccolto del grano",
       "orig_title": "Early Summer",
       "year": 1951,
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "cast": "Setsuko Hara, Chishū Ryū",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMGY0MDM0NzQtMDQ1MS00MjU2LTlkZWItOTUyODg3NzRlNDA0XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -177801,7 +177828,7 @@
       "it_title": "Viaggio a Tokyo",
       "orig_title": "Tokyo Story",
       "year": 1953,
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "cast": "Chishū Ryū, Chieko Higashiyama",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BODdkNzcxZjItMDU2Yy00Y2JlLWFkYTQtNzIwM2Q4MWU5MTU2XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -187629,7 +187656,8 @@
         "Comedy",
         "Drama"
       ],
-      "jw_id": "tm141684"
+      "jw_id": "tm141684",
+      "director": "Bobcat Goldthwait"
     },
     "movie:l'ombra del vampiro:tt0189998": {
       "id": "movie:l'ombra del vampiro:tt0189998",
@@ -190211,7 +190239,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Tess"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [],
@@ -190278,7 +190306,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Oliver%20Twist"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Infinity Selection (Prime Channel)",
@@ -191830,7 +191858,7 @@
           "external_rec_url": "https://movielens.org/movies?q=The%20Devil%20All%20the%20Time"
         }
       ],
-      "director": "Antonio Campos, António Campos",
+      "director": "Antonio Campos",
       "it_flatrate": [
         {
           "name": "Netflix",
@@ -198384,7 +198412,7 @@
           "mentioned_as": "Transformers - Il risveglio"
         }
       ],
-      "director": "Steven Caple Jr.",
+      "director": "Steven Caple Jr",
       "it_flatrate": [
         {
           "name": "Timvision",
@@ -200251,7 +200279,8 @@
         "Horror",
         "Romance"
       ],
-      "jw_id": "tm1397835"
+      "jw_id": "tm1397835",
+      "director": "Zelda Williams"
     },
     "movie:benvenuti a marwen:tt3289724": {
       "id": "movie:benvenuti a marwen:tt3289724",
@@ -205367,7 +205396,7 @@
           "mentioned_as": "Mr. Nelson"
         }
       ],
-      "director": "Shin'ya Tsukamoto, Shinya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [],
@@ -209329,7 +209358,7 @@
           "mentioned_as": "Nido di vespe"
         }
       ],
-      "director": "Florent-Emilio Siri, Florent Emilio Siri",
+      "director": "Florent-Emilio Siri",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -209494,7 +209523,7 @@
           "mentioned_as": "Haze - Il muro"
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [
         {
           "name": "Plex",
@@ -210918,7 +210947,7 @@
           "mentioned_as": "Downrange"
         }
       ],
-      "director": "Ryuhei Kitamura, Ryūhei Kitamura",
+      "director": "Ryuhei Kitamura",
       "it_flatrate": [
         {
           "name": "MIDNIGHT FACTORY (Prime Channel)",
@@ -212437,7 +212466,7 @@
           "mentioned_as": "A Snake of June"
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [
         {
           "name": "The Film Club (Prime Channel)",
@@ -212931,7 +212960,7 @@
           "mentioned_as": "Calvaire"
         }
       ],
-      "director": "Fabrice Du Welz, Fabrice du Welz",
+      "director": "Fabrice Du Welz",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -212985,7 +213014,7 @@
           "mentioned_as": "Nightmare Detective"
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -213061,7 +213090,8 @@
         "Sport"
       ],
       "no_flatrate": [],
-      "jw_id": "tm120849"
+      "jw_id": "tm120849",
+      "director": "John McTiernan, John E. Sullivan"
     },
     "movie:nirvana:tt0119794": {
       "id": "movie:nirvana:tt0119794",
@@ -214194,7 +214224,8 @@
         "Sci-Fi"
       ],
       "no_flatrate": [],
-      "jw_id": "tm1457367"
+      "jw_id": "tm1457367",
+      "director": "Alan Friel"
     },
     "movie:hiruko - the goblin:tt0100991": {
       "id": "movie:hiruko - the goblin:tt0100991",
@@ -214224,7 +214255,7 @@
           "seconds": 1125
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [
         {
           "name": "Raro Video (Prime Channel)",
@@ -214593,7 +214624,8 @@
         "Mystery"
       ],
       "no_flatrate": [],
-      "jw_id": "tm117214"
+      "jw_id": "tm117214",
+      "director": "John McTiernan"
     },
     "movie:avere vent'anni:tt0077191": {
       "id": "movie:avere vent'anni:tt0077191",
@@ -215976,7 +216008,7 @@
           "seconds": 111
         }
       ],
-      "director": "Kim Ji-woon, Kim Ji-Woon",
+      "director": "Kim Ji-woon",
       "it_flatrate": [
         {
           "name": "CG TV STREAMING",
@@ -216967,7 +216999,7 @@
           "seconds": 5562
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Lionsgate+ (Prime Channel)",
@@ -217624,7 +217656,8 @@
         "Adventure",
         "History"
       ],
-      "jw_id": "tm873"
+      "jw_id": "tm873",
+      "director": "John McTiernan"
     },
     "movie:dracula 3d:tt1852770": {
       "id": "movie:dracula 3d:tt1852770",
@@ -219583,7 +219616,7 @@
           "mentioned_as": "The lonely hearts killers"
         }
       ],
-      "director": "Fabrice Du Welz, Fabrice du Welz",
+      "director": "Fabrice Du Welz",
       "it_flatrate": [
         {
           "name": "MIDNIGHT FACTORY (Prime Channel)",
@@ -219713,7 +219746,8 @@
         "Horror"
       ],
       "no_flatrate": [],
-      "jw_id": "tm1036298"
+      "jw_id": "tm1036298",
+      "director": "Domiziano Cristopharo, Daniele Trani"
     },
     "movie:deliria:tt0092576": {
       "id": "movie:deliria:tt0092576",
@@ -223093,7 +223127,7 @@
           "mentioned_as": "Machete"
         }
       ],
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "it_flatrate": [],
       "personal_score": 87.8,
       "sim_imdbs": [
@@ -224191,7 +224225,8 @@
         "Mystery",
         "Thriller"
       ],
-      "jw_id": "tm145386"
+      "jw_id": "tm145386",
+      "director": "David Twohy"
     },
     "movie:risorse umane:tt0220726": {
       "id": "movie:risorse umane:tt0220726",
@@ -224891,7 +224926,7 @@
           "mentioned_as": "Tetsuo II: Body Hammer"
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [
         {
           "name": "Raro Video (Prime Channel)",
@@ -237890,7 +237925,7 @@
           "mentioned_as": "Hostage"
         }
       ],
-      "director": "Florent-Emilio Siri, Florent Emilio Siri",
+      "director": "Florent-Emilio Siri",
       "it_flatrate": [
         {
           "name": "Mediaset Infinity",
@@ -239082,7 +239117,7 @@
           "mentioned_as": "From Dusk Till Dawn"
         }
       ],
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "it_flatrate": [
         {
           "name": "Paramount+",
@@ -239346,7 +239381,7 @@
           "mentioned_as": "The Assassin"
         }
       ],
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "it_flatrate": [
         {
           "name": "MUBI",
@@ -239408,7 +239443,7 @@
           "mentioned_as": "Don't Breathe"
         }
       ],
-      "director": "Fede Álvarez, Fede Alvarez",
+      "director": "Fede Álvarez",
       "it_flatrate": [],
       "no_flatrate": [
         {
@@ -241959,7 +241994,8 @@
         "Documentary"
       ],
       "no_flatrate": [],
-      "jw_id": "tm1091381"
+      "jw_id": "tm1091381",
+      "director": "Massimiliano Zanin"
     },
     "movie:una via fredda per l'inverno:tt33504984": {
       "id": "movie:una via fredda per l'inverno:tt33504984",
@@ -243189,7 +243225,7 @@
           "mentioned_as": "Wheel of Fortune and Fantasy"
         }
       ],
-      "director": "Ryusuke Hamaguchi, Ryūsuke Hamaguchi",
+      "director": "Ryusuke Hamaguchi",
       "it_flatrate": [
         {
           "name": "CG TV STREAMING",
@@ -243749,7 +243785,7 @@
           "mentioned_as": "Tatami"
         }
       ],
-      "director": "Zar Amir-Ebrahimi, Zar Amir Ebrahimi",
+      "director": "Zar Amir-Ebrahimi",
       "it_flatrate": [
         {
           "name": "MYmovies One",
@@ -245148,7 +245184,7 @@
           "mentioned_as": "Creed II"
         }
       ],
-      "director": "Steven Caple Jr.",
+      "director": "Steven Caple Jr",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -247641,7 +247677,7 @@
           "mentioned_as": "Millennium Mambo"
         }
       ],
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "it_flatrate": [
         {
           "name": "MYmovies One",
@@ -250406,7 +250442,7 @@
           "mentioned_as": "I Was Born But"
         }
       ],
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "it_flatrate": [],
       "sim_imdbs": [
         "tt0053134",
@@ -250595,7 +250631,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm15495"
+      "jw_id": "tm15495",
+      "director": "Nanni Moretti"
     },
     "movie:nuovomondo:tt0465188": {
       "id": "movie:nuovomondo:tt0465188",
@@ -251113,7 +251150,7 @@
           "mentioned_as": "Pirates"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Eagle No Limits (Prime Channel)",
@@ -254120,54 +254157,6 @@
       ],
       "jw_id": "tm127337"
     },
-    "movie:lynch/oz:tt19850962": {
-      "id": "movie:lynch/oz:tt19850962",
-      "imdb_id": "tt19850962",
-      "category": "movie",
-      "it_title": "Lynch/Oz",
-      "orig_title": "Episode #1.42",
-      "year": 2010,
-      "director": "",
-      "cast": "Zheng Cao, Dalong Fu",
-      "poster_url": "https://m.media-amazon.com/images/M/MV5BNzgyMjE2OTctNjJkMC00NDNlLThiMTMtNjZhY2U5OGM2OWM1XkEyXkFqcGc@._V1_UX400_.jpg",
-      "media_type": "movie",
-      "ch_flatrate": [],
-      "it_flatrate": [],
-      "recommendations": [
-        {
-          "creator": "Federico Frusciante",
-          "video_id": "FcLcngFeERQ",
-          "video_title": "Federico Frusciante: Il Meglio e Peggio 2023",
-          "timestamp": "01:16:43",
-          "seconds": 4603,
-          "mentioned_as": "Lynch/Oz"
-        },
-        {
-          "creator": "Federico Frusciante",
-          "video_id": "qexu5QxVIQE",
-          "video_title": "I Consigli di Frusciante: Agosto 2023",
-          "timestamp": "24:47",
-          "seconds": 1487,
-          "mentioned_as": "Lynch/Oz"
-        }
-      ],
-      "external_url": "https://app.trakt.tv/movies/tt19850962",
-      "sim_imdbs": [
-        "tt1798709",
-        "tt5052448",
-        "tt4263482",
-        "tt4633694",
-        "tt2321549",
-        "tt1791528",
-        "tt5776858",
-        "tt5362988",
-        "tt1974419",
-        "tt8946378"
-      ],
-      "genres": [
-        "Mystery"
-      ]
-    },
     "movie:mank:tt10618286": {
       "id": "movie:mank:tt10618286",
       "imdb_id": "tt10618286",
@@ -254270,7 +254259,7 @@
           "mentioned_as": "QUELLO CHE NON SO DI LEI di Roman Polanski"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -254334,7 +254323,7 @@
           "seconds": 2574
         }
       ],
-      "director": "Fabrice Du Welz, Fabrice du Welz",
+      "director": "Fabrice Du Welz",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -254582,7 +254571,7 @@
           "mentioned_as": "dal vivo La  Casa"
         }
       ],
-      "director": "Fede Álvarez, Fede Alvarez",
+      "director": "Fede Álvarez",
       "it_flatrate": [],
       "no_flatrate": [
         {
@@ -255962,7 +255951,7 @@
           "mentioned_as": "Lamb"
         }
       ],
-      "director": "Valdimar Johannsson, Valdimar Jóhannsson",
+      "director": "Valdimar Johannsson",
       "it_flatrate": [],
       "no_flatrate": [
         {
@@ -256666,7 +256655,7 @@
           "mentioned_as": "A Bit Of Light"
         }
       ],
-      "director": "Ali Asgari, ʿAlī ʿAsgarī",
+      "director": "Ali Asgari",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -257494,7 +257483,8 @@
         "Drama",
         "Romance"
       ],
-      "jw_id": "tm1940552"
+      "jw_id": "tm1940552",
+      "director": "Nanni Moretti"
     },
     "movie:anon:tt5397194": {
       "id": "movie:anon:tt5397194",
@@ -259050,7 +259040,7 @@
           "mentioned_as": "LA COSA"
         }
       ],
-      "director": "Matthijs van Heijningen Jr.",
+      "director": "Matthijs van Heijningen Jr",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 87.7,
@@ -262592,7 +262582,7 @@
       "it_title": "My Father's Shadow,",
       "orig_title": "My Father's Shadow",
       "year": 2025,
-      "director": "Akinola Davies Jr.",
+      "director": "Akinola Davies Jr",
       "cast": "Sope Dirisu, Chibuike Marvellous Egbo",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BNzNmNTE2YzMtZTgwZC00NGNhLWFlZWEtOGRjMzkzMGJjMTY4XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -264756,7 +264746,7 @@
       "it_title": "Shanghai Triad - La triade di Shanghai",
       "orig_title": "Shanghai Triad",
       "year": 1995,
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "cast": "Gong Li, Baotian Li",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMjExNzU2NDctYTQ4My00MmFkLTljN2UtN2MzYWQ1NTFiNDEyXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -269253,7 +269243,7 @@
           "external_rec_url": "https://movielens.org/movies?q=The%2036th%20Chamber%20of%20Shaolin"
         }
       ],
-      "director": "Lau Kar-leung, Lau Kar Leung",
+      "director": "Lau Kar-leung",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -296358,7 +296348,7 @@
       "it_title": "Macbeth",
       "orig_title": "Macbeth",
       "year": 1971,
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "cast": "Jon Finch, Francesca Annis",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZTk2ZmEwNmYtNmY0Ny00NzAwLWI3OTEtMzkwNTZlZGJhM2Y5XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -301635,7 +301625,7 @@
       "it_title": "Ju Dou",
       "orig_title": "Ju Dou",
       "year": 1990,
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "cast": "Gong Li, Wei Li",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMjY0NTdlZmUtM2M4MS00YjcwLThlMDMtZjg1MmZkOTJiMmY3XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -301690,7 +301680,7 @@
       "it_title": "Non uno di meno",
       "orig_title": "Not One Less",
       "year": 1999,
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "cast": "Minzhi Wei, Huike Zhang",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMzAyNjg3N2ItODFlYy00NGVkLWE2M2YtYjdhMDU4ZjEzNDBlXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -301900,7 +301890,7 @@
       "it_title": "The Legend Of Drunken Master",
       "orig_title": "Drunken Master II",
       "year": 1994,
-      "director": "Lau Kar-leung, Lau Kar Leung",
+      "director": "Lau Kar-leung",
       "cast": "Jackie Chan, Ho-Sung Pak",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BNzBlMGZlZTctODdmYi00N2ZkLThkYjItZDdiNTQzNWIxMjAzXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -305187,7 +305177,8 @@
         "Drama",
         "Mystery",
         "Thriller"
-      ]
+      ],
+      "director": "David Lynch"
     },
     "movie:grand illusion:tt0028950": {
       "id": "movie:grand illusion:tt0028950",
@@ -305728,7 +305719,7 @@
         }
       ],
       "personal_score": 121.8,
-      "director": "Bob Swerer Sr.",
+      "director": "Bob Swerer Sr",
       "sim_imdbs": [
         "tt1683876",
         "tt0427312",
@@ -306030,7 +306021,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm54842"
+      "jw_id": "tm54842",
+      "director": "Robert B. Weide"
     },
     "movie:pather panchali:tt0048473": {
       "id": "movie:pather panchali:tt0048473",
@@ -306284,7 +306276,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm72845"
+      "jw_id": "tm72845",
+      "director": "Jake Szymanski, Ryan Polito"
     },
     "movie:free solo:tt7775622": {
       "id": "movie:free solo:tt7775622",
@@ -307374,7 +307367,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm229542"
+      "jw_id": "tm229542",
+      "director": "Rhys Thomas"
     },
     "movie:gentlemen of fortune:tt0068519": {
       "id": "movie:gentlemen of fortune:tt0068519",
@@ -307624,7 +307618,7 @@
         }
       ],
       "personal_score": 117.3,
-      "director": "Louis C.K.",
+      "director": "Louis C.K",
       "sim_imdbs": [
         "tt1190722",
         "tt0927619",
@@ -307865,7 +307859,7 @@
         }
       ],
       "personal_score": 118.8,
-      "director": "Louis C.K., Shannon Hartman",
+      "director": "Louis C.K, Shannon Hartman",
       "sim_imdbs": [
         "tt1421373",
         "tt0927619",
@@ -308177,7 +308171,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm44812"
+      "jw_id": "tm44812",
+      "director": "Lawrence Jordan"
     },
     "show:the meeting place cannot be changed:tt0078655": {
       "id": "show:the meeting place cannot be changed:tt0078655",
@@ -308802,7 +308797,8 @@
       "runtime": 300,
       "genres": [
         "Music"
-      ]
+      ],
+      "director": "Michel Gondry"
     },
     "movie:bo burnham: inside:tt14544192": {
       "id": "movie:bo burnham: inside:tt14544192",
@@ -309342,7 +309338,8 @@
         "Animation",
         "Drama"
       ],
-      "jw_id": "tm177502"
+      "jw_id": "tm177502",
+      "director": "Kenji Kamiyama"
     },
     "movie:a short film about love:tt0095467": {
       "id": "movie:a short film about love:tt0095467",
@@ -309643,7 +309640,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm65579"
+      "jw_id": "tm65579",
+      "director": "Steven J. Santos"
     },
     "movie:burden of dreams:tt0083702": {
       "id": "movie:burden of dreams:tt0083702",
@@ -311779,7 +311777,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm59586"
+      "jw_id": "tm59586",
+      "director": "Rocco Urbisci"
     },
     "movie:raiders of the lost ark: the adaptation:tt0772251": {
       "id": "movie:raiders of the lost ark: the adaptation:tt0772251",
@@ -312294,7 +312293,8 @@
         "Comedy",
         "Fantasy"
       ],
-      "jw_id": "tm183035"
+      "jw_id": "tm183035",
+      "director": "Joseph Pelling, Becky Sloan"
     },
     "movie:interstate 60:tt0165832": {
       "id": "movie:interstate 60:tt0165832",
@@ -312536,7 +312536,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm193917"
+      "jw_id": "tm193917",
+      "director": "Louis C.K"
     },
     "movie:george carlin: life is worth losing:tt0484855": {
       "id": "movie:george carlin: life is worth losing:tt0484855",
@@ -313041,7 +313042,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm43813"
+      "jw_id": "tm43813",
+      "director": "Rocco Urbisci"
     },
     "movie:manufacturing consent: noam chomsky and the media:tt0104810": {
       "id": "movie:manufacturing consent: noam chomsky and the media:tt0104810",
@@ -313428,7 +313430,8 @@
         "Animation",
         "Comedy",
         "Fantasy"
-      ]
+      ],
+      "director": "Becky Sloan, Joseph Pelling"
     },
     "movie:dave chappelle: for what it's worth:tt0424934": {
       "id": "movie:dave chappelle: for what it's worth:tt0424934",
@@ -313479,7 +313482,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm85699"
+      "jw_id": "tm85699",
+      "director": "Stan Lathan"
     },
     "movie:dig!:tt0388888": {
       "id": "movie:dig!:tt0388888",
@@ -313713,7 +313717,8 @@
         "Animation",
         "Comedy",
         "Fantasy"
-      ]
+      ],
+      "director": "Becky Sloan, Joseph Pelling"
     },
     "movie:burnt by the sun:tt0111579": {
       "id": "movie:burnt by the sun:tt0111579",
@@ -317149,7 +317154,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm124017"
+      "jw_id": "tm124017",
+      "director": "Rocco Urbisci"
     },
     "movie:days of wine and roses:tt0055895": {
       "id": "movie:days of wine and roses:tt0055895",
@@ -318084,7 +318090,8 @@
         "Comedy",
         "Fantasy"
       ],
-      "jw_id": "tm239366"
+      "jw_id": "tm239366",
+      "director": "Becky Sloan, Joseph Pelling"
     },
     "movie:force majeure (turist):tt3630276": {
       "id": "movie:force majeure (turist):tt3630276",
@@ -318234,7 +318241,8 @@
       "runtime": 83,
       "genres": [
         "Documentary"
-      ]
+      ],
+      "director": "Michael Matessino"
     },
     "movie:land of mine:tt3841424": {
       "id": "movie:land of mine:tt3841424",
@@ -323718,7 +323726,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Tokyo%20Fist"
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [
         {
           "name": "Raro Video (Prime Channel)",
@@ -324280,7 +324288,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Evil%20Does%20Not%20Exist"
         }
       ],
-      "director": "Ryusuke Hamaguchi, Ryūsuke Hamaguchi",
+      "director": "Ryusuke Hamaguchi",
       "it_flatrate": [],
       "sim_imdbs": [
         "tt14039582",
@@ -324880,7 +324888,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Excision"
         }
       ],
-      "director": "Richard Bates Jr.",
+      "director": "Richard Bates Jr",
       "it_flatrate": [
         {
           "name": "MIDNIGHT FACTORY (Prime Channel)",
@@ -326156,7 +326164,7 @@
           "external_rec_url": "https://movielens.org/movies?q=The%20Fearless%20Vampire%20Killers"
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 98.1,
@@ -327041,7 +327049,7 @@
           "external_rec_url": "https://movielens.org/movies?q=Shadow"
         }
       ],
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -332826,7 +332834,7 @@
       "it_title": "La storia di Qiu Ju",
       "orig_title": "The Story of Qiu Ju",
       "year": 1992,
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "cast": "Gong Li, Peiqi Liu",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZjU4M2FlNDItNjhkNC00ODRlLTk3Y2EtYzU2MGY4Nzk2YTlmXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -347478,7 +347486,7 @@
           "seconds": 0
         }
       ],
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "it_flatrate": [
         {
           "name": "Far East (Prime Channel)",
@@ -347760,7 +347768,7 @@
           "mentioned_as": "Sin City- Una Donna Per Cui Uccidere"
         }
       ],
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -349155,7 +349163,8 @@
         "Biography",
         "Drama"
       ],
-      "jw_id": "tm1653579"
+      "jw_id": "tm1653579",
+      "director": "Kiah Roache-Turner"
     },
     "movie:welcome home - uno sconosciuto in casa:tt6829180": {
       "id": "movie:welcome home - uno sconosciuto in casa:tt6829180",
@@ -349842,7 +349851,7 @@
       "it_title": "Blue Beetle",
       "orig_title": "Blue Beetle",
       "year": 2023,
-      "director": "Angel Manuel Soto, Ángel Manuel Soto",
+      "director": "Angel Manuel Soto",
       "cast": "Xolo Maridueña, Bruna Marquezine",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BOTEyYzQzOTMtMWExNi00OWNjLTgwMDUtNzY0YjhmZDBiMTk2XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -353135,7 +353144,8 @@
         "Documentary"
       ],
       "no_flatrate": [],
-      "jw_id": "tm1053250"
+      "jw_id": "tm1053250",
+      "director": "Emelie Coleman Mahdavian"
     },
     "movie:concrete cowboys:tt8846176": {
       "id": "movie:concrete cowboys:tt8846176",
@@ -353195,7 +353205,8 @@
         "Drama",
         "Western"
       ],
-      "jw_id": "tm918734"
+      "jw_id": "tm918734",
+      "director": "Ricky Staub"
     },
     "movie:atlantide:tt15119666": {
       "id": "movie:atlantide:tt15119666",
@@ -354759,7 +354770,7 @@
           "mentioned_as": "One Second"
         }
       ],
-      "director": "Zhang Yimou, Zhāng Yìmóu",
+      "director": "Zhāng Yìmóu",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -355363,7 +355374,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm170810"
+      "jw_id": "tm170810",
+      "director": "Nanni Moretti"
     },
     "movie:ovosodo:tt0122648": {
       "id": "movie:ovosodo:tt0122648",
@@ -355598,7 +355610,7 @@
           "mentioned_as": "Divine Comedy"
         }
       ],
-      "director": "Ali Asgari, ʿAlī ʿAsgarī",
+      "director": "Ali Asgari",
       "it_flatrate": [],
       "sim_imdbs": [
         "tt43704846",
@@ -359389,7 +359401,7 @@
           "seconds": 14178
         }
       ],
-      "director": "Masashi Ando, Masashi Andō",
+      "director": "Masashi Ando",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -361036,7 +361048,7 @@
           "seconds": 50
         }
       ],
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -361341,7 +361353,7 @@
           "seconds": 86
         }
       ],
-      "director": "Akio Jissōji, Akio Jissoji",
+      "director": "Akio Jissōji",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -364554,7 +364566,7 @@
           "seconds": 610
         }
       ],
-      "director": "Ryuhei Kitamura, Ryūhei Kitamura",
+      "director": "Ryuhei Kitamura",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 89.2,
@@ -366926,7 +366938,8 @@
         "Animation",
         "Comedy",
         "Horror"
-      ]
+      ],
+      "director": "Alberto Genovese, Luca Ruocco"
     },
     "movie:rabbia furiosa - er canaro:tt8406750": {
       "id": "movie:rabbia furiosa - er canaro:tt8406750",
@@ -369351,7 +369364,7 @@
           "seconds": 271
         }
       ],
-      "director": "Ryuhei Kitamura, Ryūhei Kitamura",
+      "director": "Ryuhei Kitamura",
       "it_flatrate": [
         {
           "name": "Blue Swan Entertainment+ (Prime Channel)",
@@ -371457,7 +371470,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm419396"
+      "jw_id": "tm419396",
+      "director": "Federico Alotto"
     },
     "movie:hurricane:tt5360952": {
       "id": "movie:hurricane:tt5360952",
@@ -372292,7 +372306,8 @@
         "Horror"
       ],
       "no_flatrate": [],
-      "jw_id": "tm442786"
+      "jw_id": "tm442786",
+      "director": "Jordan Downey"
     },
     "movie:bomb city:tt4351548": {
       "id": "movie:bomb city:tt4351548",
@@ -376361,7 +376376,7 @@
           "seconds": 2651
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [
         {
           "name": "Raro Video (Prime Channel)",
@@ -376415,7 +376430,7 @@
           "seconds": 5937
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -376460,7 +376475,7 @@
           "seconds": 6401
         }
       ],
-      "director": "Shinya Tsukamoto, Shin'ya Tsukamoto",
+      "director": "Shinya Tsukamoto",
       "it_flatrate": [
         {
           "name": "Raro Video (Prime Channel)",
@@ -377534,7 +377549,8 @@
       "runtime": 74,
       "genres": [
         "Fantasy"
-      ]
+      ],
+      "director": "Steven Arnold"
     },
     "movie:antics:tt0027280": {
       "id": "movie:antics:tt0027280",
@@ -377619,7 +377635,8 @@
         "Romance"
       ],
       "no_flatrate": [],
-      "jw_id": "tm183730"
+      "jw_id": "tm183730",
+      "director": "Walter Strafford"
     },
     "movie:reversal:tt0226379": {
       "id": "movie:reversal:tt0226379",
@@ -380914,7 +380931,7 @@
           "seconds": 0
         }
       ],
-      "director": "Enzo D’Alò, Enzo D'Alò",
+      "director": "Enzo D’Alò",
       "it_flatrate": [],
       "sim_imdbs": [
         "tt0299040",
@@ -384544,7 +384561,7 @@
           "seconds": 0
         }
       ],
-      "director": "Katsuhiro Otomo, Katsuhiro Ōtomo",
+      "director": "Katsuhiro Ōtomo",
       "it_flatrate": [
         {
           "name": "dAnime (Prime Channel)",
@@ -384772,7 +384789,7 @@
           "seconds": 0
         }
       ],
-      "director": "Pier Francesco Boscaro degli Ambrosi",
+      "director": "",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -385041,7 +385058,7 @@
           "seconds": 0
         }
       ],
-      "director": "Roberto D’Agostino, Roberto D'Agostino",
+      "director": "Roberto D’Agostino",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -387638,7 +387655,8 @@
         "Sci-Fi",
         "Thriller"
       ],
-      "jw_id": "tm24610"
+      "jw_id": "tm24610",
+      "director": "David Twohy, Ian 'Thistle' Thorburn"
     },
     "movie:johnny english:tt0274166": {
       "id": "movie:johnny english:tt0274166",
@@ -391961,7 +391979,8 @@
         "Sci-Fi"
       ],
       "no_flatrate": [],
-      "jw_id": "tm180256"
+      "jw_id": "tm180256",
+      "director": "David Twohy"
     },
     "movie:ino all'ultimo respiro - j.godard:tt5687334": {
       "id": "movie:ino all'ultimo respiro - j.godard:tt5687334",
@@ -393566,7 +393585,8 @@
         "Thriller"
       ],
       "no_flatrate": [],
-      "jw_id": "tm1002202"
+      "jw_id": "tm1002202",
+      "director": "David Charbonier, Justin Powell"
     },
     "movie:salmo rosso:tt0067467": {
       "id": "movie:salmo rosso:tt0067467",
@@ -393861,7 +393881,8 @@
         "Mystery"
       ],
       "no_flatrate": [],
-      "jw_id": "tm42679"
+      "jw_id": "tm42679",
+      "director": "Joel Anderson"
     },
     "movie:two much - uno di troppo:tt0118001": {
       "id": "movie:two much - uno di troppo:tt0118001",
@@ -395482,7 +395503,8 @@
         "Sport"
       ],
       "no_flatrate": [],
-      "jw_id": "tm144381"
+      "jw_id": "tm144381",
+      "director": "Nanni Moretti"
     },
     "movie:forza d'urto:tt0102984": {
       "id": "movie:forza d'urto:tt0102984",
@@ -395802,7 +395824,7 @@
           "seconds": 0
         }
       ],
-      "director": "André de Toth, André De Toth",
+      "director": "André de Toth",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 94.5,
@@ -396692,7 +396714,7 @@
           "seconds": 0
         }
       ],
-      "director": "Enzo D’Alò, Enzo D'Alò",
+      "director": "Enzo D’Alò",
       "it_flatrate": [
         {
           "name": "Infinity Selection (Prime Channel)",
@@ -400537,7 +400559,8 @@
         "Crime",
         "Drama",
         "Musical"
-      ]
+      ],
+      "director": "Amedeo Gianfrotta"
     },
     "movie:mariti:tt0065867": {
       "id": "movie:mariti:tt0065867",
@@ -400606,7 +400629,7 @@
           "mentioned_as": "Prossima fermata - L'Inferno"
         }
       ],
-      "director": "Ryuhei Kitamura, Ryūhei Kitamura",
+      "director": "Ryuhei Kitamura",
       "it_flatrate": [],
       "watchnow_checked": true,
       "personal_score": 82.7,
@@ -402363,7 +402386,8 @@
         "Adventure",
         "Sci-Fi"
       ],
-      "jw_id": "tm86836"
+      "jw_id": "tm86836",
+      "director": "E.J. Foerster, David Twohy"
     },
     "movie:nezha:tt10627720": {
       "id": "movie:nezha:tt10627720",
@@ -404084,7 +404108,8 @@
         "Crime",
         "Drama"
       ],
-      "jw_id": "tm120078"
+      "jw_id": "tm120078",
+      "director": "Ben Affleck"
     },
     "movie:i maghi del terrore:tt0057449": {
       "id": "movie:i maghi del terrore:tt0057449",
@@ -410570,7 +410595,7 @@
           "seconds": 704
         }
       ],
-      "director": "Kim Ji-woon, Kim Ji-Woon",
+      "director": "Kim Ji-woon",
       "it_flatrate": [],
       "watchnow_checked": true,
       "sim_imdbs": [
@@ -412350,7 +412375,7 @@
           "seconds": 1160
         }
       ],
-      "director": "Fabrice Du Welz, Fabrice du Welz",
+      "director": "Fabrice Du Welz",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -412455,7 +412480,7 @@
           "seconds": 2067
         }
       ],
-      "director": "Fabrice Du Welz, Fabrice du Welz",
+      "director": "Fabrice Du Welz",
       "it_flatrate": [
         {
           "name": "Netflix",
@@ -416312,7 +416337,7 @@
           "seconds": 2530
         }
       ],
-      "director": "Roman Polanski, Roman Polański",
+      "director": "Roman Polanski",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -423375,7 +423400,8 @@
       "genres": [
         "Comedy",
         "Crime"
-      ]
+      ],
+      "director": "Vincenzo Campisi"
     },
     "movie:l'invasione degli astronazi:tt1586255": {
       "id": "movie:l'invasione degli astronazi:tt1586255",
@@ -423417,7 +423443,8 @@
         "Comedy",
         "Horror",
         "Sci-Fi"
-      ]
+      ],
+      "director": "Alberto Genovese"
     },
     "movie:42 66 le origini del male:tt9042300": {
       "id": "movie:42 66 le origini del male:tt9042300",
@@ -423459,7 +423486,8 @@
         "Horror"
       ],
       "no_flatrate": [],
-      "jw_id": "tm460653"
+      "jw_id": "tm460653",
+      "director": "Dario Almerighi"
     },
     "movie:lilith's hell:tt3753266": {
       "id": "movie:lilith's hell:tt3753266",
@@ -423583,7 +423611,8 @@
         "Horror"
       ],
       "no_flatrate": [],
-      "jw_id": "tm100939"
+      "jw_id": "tm100939",
+      "director": "Olaf Ittenbach"
     },
     "movie:cat sick blues:tt4185862": {
       "id": "movie:cat sick blues:tt4185862",
@@ -423625,7 +423654,8 @@
         "Horror"
       ],
       "no_flatrate": [],
-      "jw_id": "tm231912"
+      "jw_id": "tm231912",
+      "director": "Dave Jackson"
     },
     "movie:dragonland:tt5273794": {
       "id": "movie:dragonland:tt5273794",
@@ -423745,7 +423775,8 @@
       "runtime": 105,
       "genres": [
         "Action"
-      ]
+      ],
+      "director": "Roger A. Fratter"
     },
     "movie:l38:tt9011228": {
       "id": "movie:l38:tt9011228",
@@ -423845,7 +423876,8 @@
         "Mystery",
         "Thriller"
       ],
-      "jw_id": "tm178498"
+      "jw_id": "tm178498",
+      "director": "Sean Tretta, Ivan Zuccon"
     },
     "movie:passione infinita:tt9558358": {
       "id": "movie:passione infinita:tt9558358",
@@ -423966,7 +423998,8 @@
       ],
       "genres": [
         "Documentary"
-      ]
+      ],
+      "director": "Paolo Fazzini"
     },
     "movie:all'assalto - le radici del rap in italiano:tt11027464": {
       "id": "movie:all'assalto - le radici del rap in italiano:tt11027464",
@@ -424007,7 +424040,8 @@
       "genres": [
         "Documentary",
         "Musical"
-      ]
+      ],
+      "director": "Paolo Fazzini"
     },
     "movie:vhs generation:tt32889966": {
       "id": "movie:vhs generation:tt32889966",
@@ -424172,7 +424206,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm311803"
+      "jw_id": "tm311803",
+      "director": "Mauro John Capece"
     },
     "movie:la scultura:tt3790244": {
       "id": "movie:la scultura:tt3790244",
@@ -424215,7 +424250,8 @@
         "Romance"
       ],
       "no_flatrate": [],
-      "jw_id": "tm578067"
+      "jw_id": "tm578067",
+      "director": "Mauro John Capece"
     },
     "movie:dead inferno:tt1791527": {
       "id": "movie:dead inferno:tt1791527",
@@ -424256,7 +424292,8 @@
         "Comedy",
         "Horror",
         "Short"
-      ]
+      ],
+      "director": "Jeremy Gillespie"
     },
     "movie:cold ground:tt4144350": {
       "id": "movie:cold ground:tt4144350",
@@ -424344,7 +424381,8 @@
       "runtime": 90,
       "genres": [
         "Horror"
-      ]
+      ],
+      "director": "Domiziano Cristopharo"
     },
     "movie:doll syndrome:tt3476472": {
       "id": "movie:doll syndrome:tt3476472",
@@ -424386,7 +424424,8 @@
         "Thriller"
       ],
       "no_flatrate": [],
-      "jw_id": "tm215148"
+      "jw_id": "tm215148",
+      "director": "Domiziano Cristopharo"
     },
     "movie:xxx deep web:tt6476146": {
       "id": "movie:xxx deep web:tt6476146",
@@ -424428,7 +424467,8 @@
         "Fantasy",
         "Horror",
         "Thriller"
-      ]
+      ],
+      "director": "Domiziano Cristopharo, Jason Impey"
     },
     "movie:erotik:tt10719944": {
       "id": "movie:erotik:tt10719944",
@@ -424468,7 +424508,8 @@
       "runtime": 68,
       "genres": [
         "Horror"
-      ]
+      ],
+      "director": "Domiziano Cristopharo"
     },
     "movie:ill - final contagium:tt9788828": {
       "id": "movie:ill - final contagium:tt9788828",
@@ -424512,7 +424553,8 @@
         "Sci-Fi"
       ],
       "no_flatrate": [],
-      "jw_id": "tm484030"
+      "jw_id": "tm484030",
+      "director": "Kai E. Bogatzki, Domiziano Cristopharo"
     },
     "movie:la vendetta da malice:tt6402904": {
       "id": "movie:la vendetta da malice:tt6402904",
@@ -424715,7 +424757,8 @@
       "genres": [
         "Horror",
         "Sci-Fi"
-      ]
+      ],
+      "director": "Domiziano Cristopharo"
     },
     "movie:rot:tt10413374": {
       "id": "movie:rot:tt10413374",
@@ -424813,7 +424856,8 @@
       "runtime": 90,
       "genres": [
         "Horror"
-      ]
+      ],
+      "director": "Domiziano Cristopharo, Poison Rouge"
     },
     "movie:confessions of a necrophile girl:tt13676676": {
       "id": "movie:confessions of a necrophile girl:tt13676676",
@@ -424853,7 +424897,8 @@
       "runtime": 85,
       "genres": [
         "Horror"
-      ]
+      ],
+      "director": "Domiziano Cristopharo"
     },
     "movie:titanium:tt3105350": {
       "id": "movie:titanium:tt3105350",
@@ -425013,7 +425058,8 @@
         "Drama",
         "Thriller"
       ],
-      "jw_id": "tm272087"
+      "jw_id": "tm272087",
+      "director": "Lucas Pavetto"
     },
     "movie:fulci for fake:tt10166642": {
       "id": "movie:fulci for fake:tt10166642",
@@ -425104,7 +425150,8 @@
         "Horror",
         "Mystery",
         "Thriller"
-      ]
+      ],
+      "director": "Juan Bosch"
     },
     "movie:zombie vs zombie:tt21603458": {
       "id": "movie:zombie vs zombie:tt21603458",
@@ -425144,7 +425191,8 @@
       "runtime": 60,
       "genres": [
         "Comedy"
-      ]
+      ],
+      "director": "Andrew J Chambers"
     },
     "movie:shinobi:tt0475723": {
       "id": "movie:shinobi:tt0475723",
@@ -425275,7 +425323,8 @@
       "genres": [
         "Drama",
         "Mystery"
-      ]
+      ],
+      "director": "José Estrada"
     },
     "movie:l' alieno:tt1819569": {
       "id": "movie:l' alieno:tt1819569",
@@ -425358,7 +425407,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm1556879"
+      "jw_id": "tm1556879",
+      "director": "Guo Yulong, Cheng Siyi"
     },
     "movie:frozen:tt1323045": {
       "id": "movie:frozen:tt1323045",
@@ -425504,7 +425554,8 @@
         "Action",
         "Drama",
         "Horror"
-      ]
+      ],
+      "director": "Federico Sfascia"
     },
     "show:hazbin hotel - stagione 2:tt38580968": {
       "id": "show:hazbin hotel - stagione 2:tt38580968",
@@ -425946,7 +425997,8 @@
         "Horror"
       ],
       "no_flatrate": [],
-      "jw_id": "tm61136"
+      "jw_id": "tm61136",
+      "director": "Michael Mann"
     },
     "movie:achille e la tartaruga:tt1217243": {
       "id": "movie:achille e la tartaruga:tt1217243",
@@ -426033,7 +426085,8 @@
         "Romance"
       ],
       "no_flatrate": [],
-      "jw_id": "tm124037"
+      "jw_id": "tm124037",
+      "director": "John McTiernan"
     },
     "movie:beatrice cenci:tt0064073": {
       "id": "movie:beatrice cenci:tt0064073",
@@ -426374,7 +426427,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm58542"
+      "jw_id": "tm58542",
+      "director": "Nanni Moretti"
     },
     "movie:v/h/s:tt2105044": {
       "id": "movie:v/h/s:tt2105044",
@@ -426716,7 +426770,8 @@
         "Action",
         "Animation",
         "Fantasy"
-      ]
+      ],
+      "director": "Umanosuke Iida"
     },
     "movie:devilman - la genesi:tt4463070": {
       "id": "movie:devilman - la genesi:tt4463070",
@@ -426757,7 +426812,8 @@
         "Action",
         "Animation",
         "Fantasy"
-      ]
+      ],
+      "director": "Umanosuke Iida"
     },
     "movie:\"diaz\":tt1934234": {
       "id": "movie:\"diaz\":tt1934234",
@@ -427278,7 +427334,8 @@
         "Action",
         "War"
       ],
-      "jw_id": "tm1481706"
+      "jw_id": "tm1481706",
+      "director": "Shane Dax Taylor"
     },
     "movie:oasis: don't look back in anger:tt36150957": {
       "id": "movie:oasis: don't look back in anger:tt36150957",
@@ -427340,7 +427397,8 @@
         "Documentary",
         "Music"
       ],
-      "jw_id": "tm2878421"
+      "jw_id": "tm2878421",
+      "director": "Dylan Southern, Will Lovelace"
     },
     "movie:maldoror:tt15459206": {
       "id": "movie:maldoror:tt15459206",
@@ -427369,7 +427427,7 @@
           "mentioned_as": "Maldoror"
         }
       ],
-      "director": "Fabrice Du Welz, Fabrice du Welz",
+      "director": "Fabrice Du Welz",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [
@@ -429448,7 +429506,8 @@
       "genres": [
         "Documentary",
         "Sport"
-      ]
+      ],
+      "director": "Erik Shirai"
     },
     "movie:nessun dolore:tt39122516": {
       "id": "movie:nessun dolore:tt39122516",
@@ -429941,7 +430000,7 @@
           "mentioned_as": "Werewolves"
         }
       ],
-      "director": "Steven C. Miller, Steven C Miller",
+      "director": "Steven C. Miller",
       "it_flatrate": [],
       "watchnow_checked": true,
       "no_flatrate": [],
@@ -432591,7 +432650,7 @@
           "mentioned_as": "Killjoy"
         }
       ],
-      "director": "Craig Ross, Jr.",
+      "director": "Craig Ross",
       "it_flatrate": [
         {
           "name": "Plex",
@@ -434003,7 +434062,7 @@
           "mentioned_as": "Machete Kills"
         }
       ],
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -436065,7 +436124,7 @@
         }
       ],
       "external_url": "https://app.trakt.tv/movies/tt0133751",
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "watchnow_checked": true,
       "personal_score": 80.4,
       "sim_imdbs": [
@@ -436964,7 +437023,7 @@
       "it_title": "Alabama Monroe - Una storia d'amore",
       "orig_title": "The Broken Circle Breakdown",
       "year": 2012,
-      "director": "Felix van Groeningen, Felix Van Groeningen",
+      "director": "Felix van Groeningen",
       "cast": "Veerle Baetens, Johan Heldenbergh",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMTQzMzg2Nzg2MF5BMl5BanBnXkFtZTgwNjUzNzIzMDE@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -439690,7 +439749,7 @@
       "it_title": "I Wish",
       "orig_title": "I Wish",
       "year": 2012,
-      "director": "Hirokazu Koreeda",
+      "director": "Hirokazu Kore-eda",
       "cast": "Aurelia Becker, Craig Bouwens",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMWQ0MzljN2UtMTVhOS00YWUyLWJiMWItMjg4ZmRjOTE1OTJkXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -440158,7 +440217,7 @@
       "it_title": "That Girl in Yellow Boots",
       "orig_title": "That Girl in Yellow Boots",
       "year": 2010,
-      "director": "Anurag Kashyap, Anurag Kasyap",
+      "director": "Anurag Kashyap",
       "cast": "Kalki Koechlin, Prashant Prakash",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZjdiYjhjNDktYzk4Mi00YzYyLTgwN2UtMDkzNzAwYTEwMTY0XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -443532,7 +443591,7 @@
       "it_title": "Notorious B.I.G.",
       "orig_title": "Notorious",
       "year": 2009,
-      "director": "George Tillman, Jr., George Tillman Jr.",
+      "director": "George Tillman, George Tillman Jr",
       "cast": "Jamal Woolard, Anthony Mackie",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMjA3ODUwOTg2NF5BMl5BanBnXkFtZTcwNjgwOTUwMg@@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -449129,7 +449188,7 @@
       "it_title": "Spy Kids",
       "orig_title": "Spy Kids",
       "year": 2001,
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "cast": "Alexa PenaVega, Daryl Sabara",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZTQyNDA0ZDctZjFkMC00NDA1LWI3Y2QtOWY5OWE0NTQ2YzJjXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -450221,7 +450280,7 @@
       "it_title": "I sapori della vita",
       "orig_title": "Soul Food",
       "year": 1997,
-      "director": "George Tillman, Jr., George Tillman Jr.",
+      "director": "George Tillman, George Tillman Jr",
       "cast": "Vanessa Williams, Vivica A. Fox",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BNjAzMWU4MTYtMWI3OS00MjBlLThlM2YtZWY2MDkwMGJmZDU0XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -455789,7 +455848,7 @@
           "link": "https://app.primevideo.com/detail?gti=amzn1.dv.gti.7a9b518d-eaf8-4c13-851b-6c0f877149d5"
         }
       ],
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "no_flatrate": [
         {
           "name": "Viaplay",
@@ -456146,7 +456205,8 @@
       "genres": [
         "Drama"
       ],
-      "jw_id": "tm1931758"
+      "jw_id": "tm1931758",
+      "director": "Walter Thompson-Hernández"
     },
     "movie:the samurai and the prisoner:tt39602215": {
       "id": "movie:the samurai and the prisoner:tt39602215",
@@ -456500,7 +456560,8 @@
         "Drama",
         "Music"
       ],
-      "jw_id": "tm1573545"
+      "jw_id": "tm1573545",
+      "director": "Alex Russell"
     },
     "movie:a est di wall:tt21349688": {
       "id": "movie:a est di wall:tt21349688",
@@ -456997,7 +457058,8 @@
         "Biography",
         "Documentary"
       ],
-      "jw_id": "tm1544778"
+      "jw_id": "tm1544778",
+      "director": "Philip Dolin, Molly Bernstein"
     },
     "movie:lake george:tt29536384": {
       "id": "movie:lake george:tt29536384",
@@ -457147,7 +457209,8 @@
         "Comedy"
       ],
       "no_flatrate": [],
-      "jw_id": "tm1379897"
+      "jw_id": "tm1379897",
+      "director": "Brendan Walsh"
     },
     "movie:la natura dell'amore:tt22487338": {
       "id": "movie:la natura dell'amore:tt22487338",
@@ -457414,7 +457477,8 @@
       "genres": [
         "Documentary"
       ],
-      "jw_id": "tm1443653"
+      "jw_id": "tm1443653",
+      "director": "Sarah Gibson"
     },
     "movie:immediate family:tt10709114": {
       "id": "movie:immediate family:tt10709114",
@@ -457459,7 +457523,8 @@
         "Music"
       ],
       "no_flatrate": [],
-      "jw_id": "tm1278848"
+      "jw_id": "tm1278848",
+      "director": "Denny Tedesco"
     },
     "movie:pianoforte:tt24082644": {
       "id": "movie:pianoforte:tt24082644",
@@ -458234,7 +458299,8 @@
       "genres": [
         "Documentary"
       ],
-      "jw_id": "tm1297234"
+      "jw_id": "tm1297234",
+      "director": "James Adolphus"
     },
     "movie:you can live forever:tt15782570": {
       "id": "movie:you can live forever:tt15782570",
@@ -458410,7 +458476,8 @@
       "genres": [
         "Documentary"
       ],
-      "jw_id": "tm1143733"
+      "jw_id": "tm1143733",
+      "director": "Ramin Bahrani"
     },
     "movie:framing agnes:tt11513696": {
       "id": "movie:framing agnes:tt11513696",
@@ -459697,7 +459764,8 @@
       "runtime": 91,
       "genres": [
         "Documentary"
-      ]
+      ],
+      "director": "Alexandra Pelosi"
     },
     "movie:what the constitution means to me:tt13096334": {
       "id": "movie:what the constitution means to me:tt13096334",
@@ -459740,7 +459808,8 @@
       "genres": [
         "Drama"
       ],
-      "no_flatrate": []
+      "no_flatrate": [],
+      "director": "Marielle Heller"
     },
     "movie:time:tt11416746": {
       "id": "movie:time:tt11416746",
@@ -460044,7 +460113,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm887648"
+      "jw_id": "tm887648",
+      "director": "Jimmy Bontatibus"
     },
     "movie:la mia fantastica vita da cane:tt6785292": {
       "id": "movie:la mia fantastica vita da cane:tt6785292",
@@ -460146,7 +460216,8 @@
         "Romance"
       ],
       "no_flatrate": [],
-      "jw_id": "tm894878"
+      "jw_id": "tm894878",
+      "director": "Boaz Yakin"
     },
     "movie:non sono più qui:tt4323594": {
       "id": "movie:non sono più qui:tt4323594",
@@ -461632,7 +461703,7 @@
       "it_title": "Miami Vice",
       "orig_title": "Miami Vice",
       "year": 2006,
-      "director": "",
+      "director": "Michael Mann",
       "cast": "Colin Farrell, Jamie Foxx",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMWRiNDhjYTItMWMwNy00Mzk3LWFjNjktNzk3OWMwNWFjY2RhXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -463697,7 +463768,7 @@
       "it_title": "Storia di erbe fluttuanti",
       "orig_title": "A Story of Floating Weeds",
       "year": 1934,
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "cast": "Takeshi Sakamoto, Chōko Iida",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BYTg0ODJiYjQtNTNmYy00YmE0LTkzYmEtN2Q4ODE1NDA4NDMzXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -464078,7 +464149,7 @@
       "it_title": "Figlio unico",
       "orig_title": "The Only Son",
       "year": 1936,
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "cast": "Chōko Iida, Shin'ichi Himori",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BYmNjMWQzYzItNzBhMS00MjM3LTg4ZjgtMzZkNjk4MDZkYjRlXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -464645,7 +464716,7 @@
       "it_title": "Capriccio passeggero",
       "orig_title": "Passing Fancy",
       "year": 1933,
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "cast": "Takeshi Sakamoto, Nobuko Fushimi",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BNDNkMDY3ZGYtYzE0OS00NmI1LWI4MmItNGNlMDhmMjljYjgyXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -467858,7 +467929,7 @@
       "it_title": "Crepuscolo di Tokio",
       "orig_title": "Tokyo Twilight",
       "year": 1957,
-      "director": "Yasujirō Ozu, Yasujiro Ozu",
+      "director": "Yasujiro Ozu",
       "cast": "Setsuko Hara, Ineko Arima",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BYzk2YjcwODktOTc1ZS00YmU4LThlMTMtNDJhNmY5YWNhNTExXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -471675,7 +471746,7 @@
       "it_title": "Introduzione all'antropologia",
       "orig_title": "The Pornographers",
       "year": 1966,
-      "director": "Shohei Imamura, Shōhei Imamura",
+      "director": "Shohei Imamura",
       "cast": "Shōichi Ozawa, Sumiko Sakamoto",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BOTI5MGM1NDQtMGVkMi00MThiLWJiZDMtNzdkMDc2NGU5N2VkXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -471721,7 +471792,7 @@
       "it_title": "Cronache entomologiche del Giappone",
       "orig_title": "The Insect Woman",
       "year": 1963,
-      "director": "Shohei Imamura, Shōhei Imamura",
+      "director": "Shohei Imamura",
       "cast": "Seizaburô Kawazu, Kazuo Kitamura",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZGQ4ODU5M2UtYTM2Mi00ZDFlLTgyNGMtMmMxZmU1OWFmMDJkXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -481129,7 +481200,7 @@
       "it_title": "Dr. Akagi",
       "orig_title": "Dr. Akagi",
       "year": 1998,
-      "director": "Shohei Imamura, Shōhei Imamura",
+      "director": "Shohei Imamura",
       "cast": "Akira Emoto, Kumiko Asō",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZDJjZDJmNmMtMDQzMS00NDY5LTg1OWYtY2I5MzlkYjg5YzRhXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -481742,7 +481813,7 @@
       "it_title": "L'anguilla",
       "orig_title": "The Eel",
       "year": 1997,
-      "director": "Shohei Imamura, Shōhei Imamura",
+      "director": "Shohei Imamura",
       "cast": "Kōji Yakusho, Misa Shimizu",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BYzhhMTM3MTAtYzllOC00YzVlLThiYjAtMWRlNGY0Yjg2MzRhXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -484981,7 +485052,7 @@
       "it_title": "Daratt - La stagione del perdono",
       "orig_title": "Dry Season",
       "year": 2006,
-      "director": "Mahamat Saleh Haroun, Mahamat-Saleh Haroun",
+      "director": "Mahamat Saleh Haroun",
       "cast": "Ali Barkai, Youssouf Djaoro",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMTY2MDUwNjM3Ml5BMl5BanBnXkFtZTgwNzgyMTA2MDE@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -489405,7 +489476,7 @@
       "it_title": "Good Men, Good Women",
       "orig_title": "Good Men, Good Women",
       "year": 1995,
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "cast": "Annie Shizuka Inoh, Giong Lim",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMTQzNzkxMjkzN15BMl5BanBnXkFtZTcwOTg3MjAyMQ@@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -489636,7 +489707,7 @@
       "it_title": "Abouna",
       "orig_title": "Our Father",
       "year": 2002,
-      "director": "Mahamat Saleh Haroun, Mahamat-Saleh Haroun",
+      "director": "Mahamat Saleh Haroun",
       "cast": "Ahidjo Mahamat Moussa, Hamza Moctar Aguid",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMTU2ODg5MjA1N15BMl5BanBnXkFtZTcwMTU3ODgyMQ@@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -492361,7 +492432,7 @@
       "it_title": "Independencia",
       "orig_title": "Independencia",
       "year": 2009,
-      "director": "Raya Martin, Raya Martín",
+      "director": "Raya Martin",
       "cast": "Sid Lucero, Tetchie Agbayani",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZDBhMTg4ZWEtNGU0Ni00MDc0LWI3YzktNDU2ODI0MTliYjJiXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -497247,7 +497318,7 @@
       "it_title": "Happy Hour",
       "orig_title": "Happy Hour",
       "year": 2015,
-      "director": "Ryusuke Hamaguchi, Ryūsuke Hamaguchi",
+      "director": "Ryusuke Hamaguchi",
       "cast": "Sachie Tanaka, Hazuki Kikuchi",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BODg3OWU0MjUtMTdjNy00MTUxLThlMmQtZGE5ZjUzZjIyOTFmXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -499017,7 +499088,7 @@
       "it_title": "Gangs of Wasseypur",
       "orig_title": "Gangs of Wasseypur",
       "year": 2012,
-      "director": "Anurag Kashyap, Anurag Kasyap",
+      "director": "Anurag Kashyap",
       "cast": "Manoj Bajpayee, Nawazuddin Siddiqui",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BNWQyMmJkYTItNDUyYS00MjgwLWFmYjUtOWQ1NmRjOGZlOTZhXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -501533,7 +501604,7 @@
       "it_title": "GriGris",
       "orig_title": "GriGris",
       "year": 2013,
-      "director": "Mahamat Saleh Haroun, Mahamat-Saleh Haroun",
+      "director": "Mahamat Saleh Haroun",
       "cast": "Souleymane Démé, Anaïs Monory",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMjAyMTA2NzU5OF5BMl5BanBnXkFtZTcwMjA5ODk0OQ@@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -501797,7 +501868,7 @@
       "it_title": "Un homme qui crie",
       "orig_title": "A Screaming Man",
       "year": 2010,
-      "director": "Mahamat Saleh Haroun, Mahamat-Saleh Haroun",
+      "director": "Mahamat Saleh Haroun",
       "cast": "Youssouf Djaoro, Diouc Koma",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZTUwNThhMmQtMzBhMC00OTRiLThlZDktYTFkMjRmYzVjN2VhXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -513670,7 +513741,7 @@
       "it_title": "Los versos del olvido",
       "orig_title": "Oblivion Verses",
       "year": 2017,
-      "director": "Alireza Khatami, ʿAlirezā Khātamī",
+      "director": "Alireza Khatami",
       "cast": "Juan Margallo, Tomás del Estal",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZDJhMjBiOGEtOTY0Ni00NmE4LWE2MjYtNDYzYWEzZDE1ODRhXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -515630,7 +515701,7 @@
       "it_title": "A Season in France",
       "orig_title": "A Season in France",
       "year": 2017,
-      "director": "Mahamat Saleh Haroun, Mahamat-Saleh Haroun",
+      "director": "Mahamat Saleh Haroun",
       "cast": "Eriq Ebouaney, Sandrine Bonnaire",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZGQ5YzQzMzYtYmU2My00NzM0LTg3MjktOGVkZGIxYTFjMzUzXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -516382,7 +516453,7 @@
       "it_title": "La leggendaria Dolly Wilde",
       "orig_title": "How to Build a Girl",
       "year": 2019,
-      "director": "Coky Giedroyc, Coky Giedroyć",
+      "director": "Coky Giedroyc",
       "cast": "Beanie Feldstein, Cleo",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BYTZhYzU3MWYtODFkNS00Y2YzLWIxNjgtN2M1NTQ2YWM4NzUxXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -520495,7 +520566,7 @@
       "it_title": "Beginning",
       "orig_title": "Beginning",
       "year": 2020,
-      "director": "Dea Kulumbegashvili, Dea K'ulumbegashvili",
+      "director": "Dea Kulumbegashvili",
       "cast": "Ia Sukhitashvili, Rati Oneli",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BNjc5MmUzMmUtMzg4YS00YWVjLWFiODQtMzllM2E4MDIxOWJkXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -520728,7 +520799,7 @@
       "it_title": "Isabella",
       "orig_title": "Isabella",
       "year": 2020,
-      "director": "Matias Pineiro",
+      "director": "Matías Piñeiro",
       "cast": "María Villar, Agustina Muñoz",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BYjhiYzc2MjktNmUzMS00M2UyLWI5YTktZmU3MzkxY2I3ZGJiXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -522057,7 +522128,7 @@
       "it_title": "Una madre, una figlia",
       "orig_title": "Lingui",
       "year": 2021,
-      "director": "Mahamat Saleh Haroun, Mahamat-Saleh Haroun",
+      "director": "Mahamat Saleh Haroun",
       "cast": "Achouackh Abakar Souleymane, Rihane Khalil Alio",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMGEyOGI2ZDYtNTczYS00NDU0LWIyZDktY2Y5NmM5MGJkOTFjXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -525297,7 +525368,7 @@
       "it_title": "Wild Indian",
       "orig_title": "Wild Indian",
       "year": 2021,
-      "director": "Lyle Mitchell Corbine Jr.",
+      "director": "Lyle Mitchell Corbine Jr",
       "cast": "Michael Greyeyes, Chaske Spencer",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BODliNWQzNzUtMTE5ZS00YzI5LTkxZGItZDIzNzY3YTFmNjM5XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -532191,7 +532262,7 @@
       "it_title": "Fingernails - Una diagnosi d’amore",
       "orig_title": "Fingernails",
       "year": 2023,
-      "director": "Christos Nikou, Chrīstos Nikou",
+      "director": "Christos Nikou",
       "cast": "Jessie Buckley, Riz Ahmed",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZjYxZGVkODEtOTUwNy00MTMyLTljYTItZDIxMjg1YzRlNDIyXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -532841,7 +532912,7 @@
       "it_title": "Ap'rili",
       "orig_title": "April",
       "year": 2024,
-      "director": "Dea Kulumbegashvili, Dea K'ulumbegashvili",
+      "director": "Dea Kulumbegashvili",
       "cast": "Ia Sukhitashvili, Kakha Kintsurashvili",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BNDJjNmZhMDEtMjYwMC00ZWFlLTk1NDMtMTdjMmJiNWMzNjc5XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -533936,7 +534007,7 @@
       "it_title": "L'anno nuovo che non arriva",
       "orig_title": "The New Year That Never Came",
       "year": 2024,
-      "director": "Bogdan Mureșanu, Bogdan Mureşanu",
+      "director": "Bogdan Mureșanu",
       "cast": "Adrian Vancica, Nicoleta Hâncu",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BOTUyN2NjYzEtZmE5My00NmUzLWFjMTgtYjY1NGMxMWM0MTVlXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -536534,7 +536605,7 @@
       "it_title": "The History of Concrete",
       "orig_title": "The History of Concrete",
       "year": 2026,
-      "director": "John Wilson, John Wilson (regista)",
+      "director": "John Wilson, John Wilson (regista",
       "cast": "Amy Groening, Michael Imperioli",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMzRhOTZhNGMtNDM2ZS00YTA1LTg1ZGItZDEyNTI1NTdlOTgzXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -540211,7 +540282,7 @@
       "it_title": "A Time To Live A Time To Die",
       "orig_title": "A Time to Live and a Time to Die",
       "year": 1985,
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "cast": "Yu An-Shun, Chia-bao Chang",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMDIzZjQ5NzUtMDU2Yi00ZTBkLTllZTMtYzk1YmJiM2FlYWJkXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -540301,7 +540372,7 @@
       "it_title": "City of Sadness",
       "orig_title": "A City of Sadness",
       "year": 1989,
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "cast": "Tony Leung Chiu-wai, Shu-Fen Hsin",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BNWM2MGZmODUtOGJmNi00NTVhLTg2MDktNDdlMWM3YmNjNGZlXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -540347,7 +540418,7 @@
       "it_title": "Dust in the Wind",
       "orig_title": "Dust in the Wind",
       "year": 1986,
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "cast": "Shu-Fen Hsin, Chien-wen Wang",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMDUzMDhjNWItNzYyMC00ZDgwLWE0NmEtMDUxNTBkMTcyZDM2XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -540672,7 +540743,7 @@
       "it_title": "In vacanza dal nonno",
       "orig_title": "A Summer at Grandpa's",
       "year": 1984,
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "cast": "Chi-Kuang Wang, Shu-Chen Li",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BYThmNDc5ZTktMWNlMS00NTA3LTkwMGMtNzUwMDQxNzUyMDhiXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -541101,7 +541172,7 @@
       "it_title": "Il maestro burattinaio",
       "orig_title": "The Puppetmaster",
       "year": 1993,
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "cast": "Tien-Lu Li, Giong Lim",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BN2FlNGI2ZjctMTYyNC00NWY4LWE0M2EtNGJkOGI0YWIyMjRkXkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -541148,7 +541219,7 @@
       "it_title": "Flowers of Shangai",
       "orig_title": "Flowers of Shanghai",
       "year": 1998,
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "cast": "Tony Leung Chiu-wai, Michiko Hada",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BZjIyMjgwZjAtY2Y2Mi00YTMyLTk3ZDctMDk5OTY5OTliMWU1XkEyXkFqcGc@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -541244,7 +541315,7 @@
       "it_title": "Goodbye South Goodbye",
       "orig_title": "Goodbye South, Goodbye",
       "year": 1996,
-      "director": "Hou Hsiao-Hsien, Hou Hsiao-hsien",
+      "director": "Hou Hsiao-Hsien",
       "cast": "King Jieh-Wen, Kuei-Ying Hsu",
       "poster_url": "https://m.media-amazon.com/images/M/MV5BMTMxODA1MjUxOV5BMl5BanBnXkFtZTcwMjU4MTEyMQ@@._V1_UX400_.jpg",
       "media_type": "movie",
@@ -545361,7 +545432,7 @@
           "seconds": 0
         }
       ],
-      "director": "Ryuhei Kitamura, Ryūhei Kitamura",
+      "director": "Ryuhei Kitamura",
       "it_flatrate": [
         {
           "name": "Amazon Prime Video",
@@ -545779,7 +545850,8 @@
         "Mystery"
       ],
       "no_flatrate": [],
-      "jw_id": "tm1198145"
+      "jw_id": "tm1198145",
+      "director": "Peter Hengl"
     },
     "movie:elogio della lotta:tt0060586": {
       "id": "movie:elogio della lotta:tt0060586",
@@ -546561,7 +546633,8 @@
       "runtime": 92,
       "genres": [
         "Western"
-      ]
+      ],
+      "director": "Vito Colomba"
     },
     "movie:foxy brown:tt0071517": {
       "id": "movie:foxy brown:tt0071517",
@@ -547567,7 +547640,7 @@
           "mentioned_as": "Desperado"
         }
       ],
-      "director": "Robert Rodríguez, Robert Rodriguez",
+      "director": "Robert Rodríguez",
       "it_flatrate": [
         {
           "name": "Netflix",
@@ -547686,7 +547759,8 @@
       ],
       "genres": [
         "Horror"
-      ]
+      ],
+      "director": "Keiron Hollett"
     },
     "movie:il mio amico massimo:tt41046370": {
       "id": "movie:il mio amico massimo:tt41046370",
@@ -548132,7 +548206,8 @@
         "Drama",
         "Thriller"
       ],
-      "jw_id": "tm1589052"
+      "jw_id": "tm1589052",
+      "director": "Ben Jacobson"
     },
     "movie:grand tour:tt27180099": {
       "id": "movie:grand tour:tt27180099",
@@ -548740,7 +548815,8 @@
         "Drama"
       ],
       "no_flatrate": [],
-      "jw_id": "tm37160"
+      "jw_id": "tm37160",
+      "director": "Prashant Bhargava"
     },
     "movie:saving face - il volto delle donne:tt2140371": {
       "id": "movie:saving face - il volto delle donne:tt2140371",
@@ -551333,7 +551409,8 @@
         "Biography",
         "Documentary"
       ],
-      "jw_id": "tm2877895"
+      "jw_id": "tm2877895",
+      "director": "Ron Howard"
     },
     "movie:a ondate:tt27672817": {
       "id": "movie:a ondate:tt27672817",
@@ -551379,7 +551456,8 @@
         "Biography",
         "Drama"
       ],
-      "jw_id": "tm1972137"
+      "jw_id": "tm1972137",
+      "director": "Phuong Mai Nguyen"
     },
     "show:the greatest:tt15715850": {
       "id": "show:the greatest:tt15715850",
@@ -551811,7 +551889,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm2972305"
+      "jw_id": "tm2972305",
+      "director": "Judd Apatow"
     },
     "movie:winter of the crow:tt30235784": {
       "id": "movie:winter of the crow:tt30235784",
@@ -552052,7 +552131,8 @@
         "Musical",
         "Romance"
       ],
-      "jw_id": "tm2924237"
+      "jw_id": "tm2924237",
+      "director": "Ben Smallbone, Joel David Smallbone"
     },
     "movie:matchbox - il film:tt28498219": {
       "id": "movie:matchbox - il film:tt28498219",
@@ -552243,7 +552323,8 @@
         "Biography",
         "Documentary"
       ],
-      "jw_id": "tm2972308"
+      "jw_id": "tm2972308",
+      "director": "Bob Saget, Neil Berkeley"
     },
     "movie:the incomer:tt36980182": {
       "id": "movie:the incomer:tt36980182",
@@ -552335,7 +552416,8 @@
         "Biography",
         "Documentary"
       ],
-      "jw_id": "tm1506187"
+      "jw_id": "tm1506187",
+      "director": "Sadie Frost"
     },
     "movie:ha-chan, shake your booty!:tt39149197": {
       "id": "movie:ha-chan, shake your booty!:tt39149197",
@@ -552671,7 +552753,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm2928667"
+      "jw_id": "tm2928667",
+      "director": "Michael Lewen"
     },
     "movie:black zombie:tt39368474": {
       "id": "movie:black zombie:tt39368474",
@@ -552970,7 +553053,8 @@
         "Drama",
         "Mystery"
       ],
-      "jw_id": "tm1931445"
+      "jw_id": "tm1931445",
+      "director": "Rafael Manuel"
     },
     "movie:dreams in nightmares:tt32765596": {
       "id": "movie:dreams in nightmares:tt32765596",
@@ -553865,7 +553949,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm1608041"
+      "jw_id": "tm1608041",
+      "director": "Siobhan McCarthy"
     },
     "movie:signal one:tt21109170": {
       "id": "movie:signal one:tt21109170",
@@ -554798,7 +554883,8 @@
         "Drama",
         "Thriller"
       ],
-      "jw_id": "tm1670680"
+      "jw_id": "tm1670680",
+      "director": "Sam Taylor, Cal McMau"
     },
     "movie:noah kahan: out of body:tt37172278": {
       "id": "movie:noah kahan: out of body:tt37172278",
@@ -554858,7 +554944,8 @@
         "Documentary",
         "Music"
       ],
-      "jw_id": "tm1959720"
+      "jw_id": "tm1959720",
+      "director": "Nick Sweeney"
     },
     "movie:faces of death:tt14619456": {
       "id": "movie:faces of death:tt14619456",
@@ -555156,7 +555243,8 @@
         "Comedy",
         "Horror"
       ],
-      "jw_id": "tm1924970"
+      "jw_id": "tm1924970",
+      "director": "Meredith Alloway"
     },
     "movie:chime:tt30516366": {
       "id": "movie:chime:tt30516366",
@@ -555690,7 +555778,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm1571351"
+      "jw_id": "tm1571351",
+      "director": "Tony Benna"
     },
     "movie:jumpers - un salto tra gli animali:tt26443616": {
       "id": "movie:jumpers - un salto tra gli animali:tt26443616",
@@ -556172,7 +556261,8 @@
         "Documentary",
         "History"
       ],
-      "jw_id": "tm1624439"
+      "jw_id": "tm1624439",
+      "director": "Suzannah Herbert"
     },
     "movie:in cold light - luce fredda:tt27497165": {
       "id": "movie:in cold light - luce fredda:tt27497165",
@@ -556298,7 +556388,8 @@
           "link": "https://www.strim.no/film/14247451:vod/night-patrol"
         }
       ],
-      "jw_id": "tm1555159"
+      "jw_id": "tm1555159",
+      "director": "Ryan Prows"
     },
     "movie:seeds:tt28133272": {
       "id": "movie:seeds:tt28133272",
@@ -558826,7 +558917,8 @@
         "Drama",
         "Mystery"
       ],
-      "jw_id": "tm1873117"
+      "jw_id": "tm1873117",
+      "director": "Michael Woloson"
     },
     "movie:zi:tt39150111": {
       "id": "movie:zi:tt39150111",
@@ -559009,7 +559101,8 @@
         "Horror",
         "Thriller"
       ],
-      "jw_id": "tm1977190"
+      "jw_id": "tm1977190",
+      "director": "Larry Fessenden"
     },
     "movie:manhood:tt39637432": {
       "id": "movie:manhood:tt39637432",
@@ -559053,7 +559146,8 @@
         "Documentary",
         "Drama"
       ],
-      "jw_id": "tm1956616"
+      "jw_id": "tm1956616",
+      "director": "Daniel Lombroso"
     },
     "movie:closure:tt39075417": {
       "id": "movie:closure:tt39075417",
@@ -559142,7 +559236,8 @@
         "Horror",
         "Thriller"
       ],
-      "jw_id": "tm2949848"
+      "jw_id": "tm2949848",
+      "director": "Jordan Downey"
     },
     "movie:whalefall:tt28535715": {
       "id": "movie:whalefall:tt28535715",
@@ -559553,7 +559648,8 @@
         "Drama",
         "War"
       ],
-      "jw_id": "tm1515055"
+      "jw_id": "tm1515055",
+      "director": "Angelina Jolie"
     },
     "movie:last train to fortune:tt27592184": {
       "id": "movie:last train to fortune:tt27592184",
@@ -559879,7 +559975,8 @@
         "Drama",
         "Romance"
       ],
-      "jw_id": "tm1964895"
+      "jw_id": "tm1964895",
+      "director": "Joe Swanberg"
     },
     "show:death of the pastor’s wife:tt44113382": {
       "id": "show:death of the pastor’s wife:tt44113382",
@@ -560278,7 +560375,8 @@
         "Comedy",
         "Drama"
       ],
-      "jw_id": "tm1624364"
+      "jw_id": "tm1624364",
+      "director": "Melody C. Roscher"
     },
     "movie:in spite of ourselves:tt39112022": {
       "id": "movie:in spite of ourselves:tt39112022",
@@ -560583,7 +560681,8 @@
         "Comedy",
         "Drama",
         "Romance"
-      ]
+      ],
+      "director": "Jonatan Etzler"
     },
     "movie:when a witness recants:tt39163238": {
       "id": "movie:when a witness recants:tt39163238",
@@ -560965,7 +561064,8 @@
         "Biography",
         "Documentary"
       ],
-      "jw_id": "tm1905395"
+      "jw_id": "tm1905395",
+      "director": "Soraya Akhlaghi, Mehrdad Oskouei"
     },
     "movie:jane elliott against the world:tt39150251": {
       "id": "movie:jane elliott against the world:tt39150251",
@@ -568452,7 +568552,7 @@
         }
       ],
       "personal_score": 109.8,
-      "director": "Stanley Nelson Jr.",
+      "director": "Stanley Nelson Jr",
       "sim_imdbs": [
         "tt4257858",
         "tt0102015",
@@ -571379,7 +571479,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm420274"
+      "jw_id": "tm420274",
+      "director": "Jon Olb, Madeleine Parry"
     },
     "movie:faces places:tt5598102": {
       "id": "movie:faces places:tt5598102",
@@ -571420,7 +571521,7 @@
         }
       ],
       "personal_score": 110.4,
-      "director": "Agnès Varda, JR",
+      "director": "Agnès Varda",
       "sim_imdbs": [
         "tt0089960",
         "tt0247380",
@@ -572610,7 +572711,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm22989"
+      "jw_id": "tm22989",
+      "director": "Michael Drumm"
     },
     "movie:devil's playground:tt0293088": {
       "id": "movie:devil's playground:tt0293088",
@@ -574482,7 +574584,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm112467"
+      "jw_id": "tm112467",
+      "director": "Rocco Urbisci"
     },
     "movie:looking for richard:tt0116913": {
       "id": "movie:looking for richard:tt0116913",
@@ -581997,7 +582100,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm315098"
+      "jw_id": "tm315098",
+      "director": "Louis C.K, Dave Lilling"
     },
     "movie:sound city:tt2306745": {
       "id": "movie:sound city:tt2306745",
@@ -582863,7 +582967,8 @@
       "runtime": 66,
       "genres": [
         "Comedy"
-      ]
+      ],
+      "director": "Stan Lathan"
     },
     "movie:frantz:tt5029608": {
       "id": "movie:frantz:tt5029608",
@@ -585715,7 +585820,8 @@
       "genres": [
         "Comedy"
       ],
-      "jw_id": "tm310406"
+      "jw_id": "tm310406",
+      "director": "Stan Lathan"
     },
     "movie:official secrets:tt5431890": {
       "id": "movie:official secrets:tt5431890",
@@ -587526,7 +587632,7 @@
         }
       ],
       "personal_score": 106.4,
-      "director": "Felix Van Groeningen",
+      "director": "Felix van Groeningen",
       "sim_imdbs": [
         "tt6288124",
         "tt7533152",
@@ -588984,7 +589090,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm75022"
+      "jw_id": "tm75022",
+      "director": "Michael Blieden"
     },
     "movie:monsieur ibrahim:tt0329388": {
       "id": "movie:monsieur ibrahim:tt0329388",
@@ -594017,7 +594124,7 @@
         }
       ],
       "personal_score": 100.7,
-      "director": "George Tillman Jr.",
+      "director": "George Tillman Jr",
       "sim_imdbs": [
         "tt0210945",
         "tt0453562",
@@ -596930,7 +597037,7 @@
         }
       ],
       "personal_score": 104.4,
-      "director": "George Tillman Jr.",
+      "director": "George Tillman Jr",
       "sim_imdbs": [
         "tt4916630",
         "tt8722346",
@@ -597604,7 +597711,8 @@
         "Animation",
         "Sci-Fi"
       ],
-      "jw_id": "tm180092"
+      "jw_id": "tm180092",
+      "director": "Masahiko Murata, Kazuchika Kise"
     },
     "movie:submarino:tt1322385": {
       "id": "movie:submarino:tt1322385",
@@ -598428,7 +598536,8 @@
         "Crime",
         "Drama"
       ],
-      "jw_id": "tm181626"
+      "jw_id": "tm181626",
+      "director": "Bobcat Goldthwait"
     },
     "movie:romantics anonymous:tt1565958": {
       "id": "movie:romantics anonymous:tt1565958",
@@ -609087,7 +609196,7 @@
         }
       ],
       "personal_score": 100.1,
-      "director": "Jules Bass, Arthur Rankin Jr.",
+      "director": "Jules Bass, Arthur Rankin Jr",
       "sim_imdbs": [
         "tt0053285",
         "tt0485601",
@@ -624543,7 +624652,8 @@
         "Drama",
         "Sport"
       ],
-      "jw_id": "tm158307"
+      "jw_id": "tm158307",
+      "director": "Angelina Jolie"
     },
     "movie:mrs. henderson presents:tt0413015": {
       "id": "movie:mrs. henderson presents:tt0413015",
@@ -630716,7 +630826,8 @@
         "Drama",
         "History",
         "Thriller"
-      ]
+      ],
+      "director": "Ralph Ziman"
     },
     "movie:xiu xiu: the sent-down girl:tt0115005": {
       "id": "movie:xiu xiu: the sent-down girl:tt0115005",
@@ -631994,7 +632105,7 @@
         }
       ],
       "personal_score": 39.9,
-      "director": "Jack Haley, Jr.",
+      "director": "Jack Haley",
       "sim_imdbs": [
         "tt0045152",
         "tt0075323",
@@ -632559,7 +632670,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm21100"
+      "jw_id": "tm21100",
+      "director": "Lionel Coleman"
     },
     "movie:the confessional:tt0112714": {
       "id": "movie:the confessional:tt0112714",
@@ -634646,7 +634758,7 @@
         }
       ],
       "personal_score": 38.7,
-      "director": "Dzongsar Jamyang Khyentse Rinpoche",
+      "director": "",
       "sim_imdbs": [
         "tt0209189",
         "tt0119114",
@@ -634757,7 +634869,8 @@
         "Crime",
         "Drama"
       ],
-      "jw_id": "tm22286"
+      "jw_id": "tm22286",
+      "director": "Tetsuro Araki"
     },
     "movie:germinal:tt0107002": {
       "id": "movie:germinal:tt0107002",
@@ -640902,7 +641015,8 @@
         "Adventure",
         "Drama"
       ],
-      "jw_id": "tm134884"
+      "jw_id": "tm134884",
+      "director": "Ted Rae, Mario Azzopardi"
     },
     "movie:saint ralph:tt0384488": {
       "id": "movie:saint ralph:tt0384488",
@@ -644038,7 +644152,8 @@
       "genres": [
         "Drama",
         "Romance"
-      ]
+      ],
+      "director": "Yin Li"
     },
     "movie:south pacific:tt0052225": {
       "id": "movie:south pacific:tt0052225",
@@ -644143,7 +644258,8 @@
         "Comedy",
         "Documentary"
       ],
-      "jw_id": "tm1414024"
+      "jw_id": "tm1414024",
+      "director": "John L. Spencer"
     },
     "show:angel:tt0162065": {
       "id": "show:angel:tt0162065",

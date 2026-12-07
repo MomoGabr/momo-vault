@@ -2484,6 +2484,13 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
     text-decoration: none;
   }}
   .ch-pill:hover {{ background: var(--green); color: #000; }}
+  .ch-pill.mine {{
+    border-color: var(--gold);
+    background: rgba(245, 197, 24, 0.16);
+    color: #fde047;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  }}
+  .ch-pill.mine:hover {{ background: var(--gold); color: #000; }}
   .card-body {{
     padding: 12px 14px 14px;
     display: flex;
@@ -3111,6 +3118,9 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
     </div>
 
     <div class="filter-group" style="border:none;padding:0;background:transparent;">
+      <select id="genreFilter">
+        <option value="ALL">🎭 Tutti i Generi</option>
+      </select>
       <select id="directorFilter">
         <option value="ALL">🎬 Tutti i Registi</option>
       </select>
@@ -3123,6 +3133,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
       <select id="sortFilter">
         <option value="PERSONAL">🎯 Ordina: Affinità & Consenso</option>
         <option value="CONSENSUS">🤝 Ordina: Consenso Fonti</option>
+        <option value="MY_RATING">⭐ Ordina: Il Mio Voto Trakt</option>
         <option value="YEAR_DESC">📅 Anno (Recenti → Storici)</option>
         <option value="YEAR_ASC">🏛️ Anno (Storici → Recenti)</option>
         <option value="TITLE_ASC">🔤 Titolo (A → Z)</option>
@@ -3244,13 +3255,30 @@ function canonProv(n) {{
   const s = String(n || '').replace(/\s*\(free\)\s*$/i, '').trim();
   return PROV_ALIASES[s] || s;
 }}
+function normSearchStr(s) {{
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}}
+const SHORT_PROV = {{ 'Amazon Prime Video': 'Prime Video', 'Apple TV+': 'Apple TV+' }};
+function shortProvName(n) {{
+  return SHORT_PROV[n] || String(n || '').replace(/\s+\((?:Prime|Apple|Roku)\s+Channel\)$/i, ' (Ch)');
+}}
 function loadSavedSubs() {{
   try {{
     const raw = JSON.parse(localStorage.getItem('momo_vault_subs_' + streamCountry) || '[]');
-    savedSubs = new Set(Array.isArray(raw) ? raw.map(canonProv) : []);
+    savedSubs = new Set(Array.isArray(raw) ? raw.map(canonProv).filter(Boolean) : []);
   }} catch (_) {{
     savedSubs = new Set();
   }}
+  // Appena entri o ricarichi la pagina, se hai piattaforme selezionate il filtro è SEMPRE attivo!
+  mySubsActive = savedSubs.size > 0;
+}}
+function setMySubsActiveState(val) {{
+  mySubsActive = Boolean(val) && savedSubs.size > 0;
 }}
 function persistSavedSubs() {{
   try {{
@@ -3286,7 +3314,9 @@ const btnCountry = document.getElementById('btnCountry');
 const btnOnlyCh = document.getElementById('btnOnlyCh');
 const creatorFilter = document.getElementById('creatorFilter');
 const providerFilter = document.getElementById('providerFilter');
-const rubricaFilter = document.getElementById('rubricaFilter');
+const rubricheFilter = document.getElementById('rubricaFilter');
+const rubricaFilter = rubricheFilter;
+const genreFilter = document.getElementById('genreFilter');
 const directorFilter = document.getElementById('directorFilter');
 const decadeFilter = document.getElementById('decadeFilter');
 const watchedFilter = document.getElementById('watchedFilter');
@@ -3300,6 +3330,11 @@ function getActiveFlatrate(m) {{
   if (streamCountry === 'NO') return m.no_flatrate || [];
   return m.ch_flatrate || [];
 }}
+function getSortedFlatrate(m) {{
+  const arr = getActiveFlatrate(m);
+  if (savedSubs.size === 0 || arr.length <= 1) return arr;
+  return arr.slice().sort((a, b) => Number(savedSubs.has(b.name)) - Number(savedSubs.has(a.name)));
+}}
 function getCountryFlag() {{
   if (streamCountry === 'IT') return '🇮🇹';
   if (streamCountry === 'NO') return '🇳🇴';
@@ -3311,6 +3346,7 @@ const creatorsMap = {{}};
 const rubricheMap = {{}};
 const directorsMap = {{}};
 const decadesMap = {{}};
+const genresMap = {{}};
 
 ITEMS.forEach((m, idx) => {{
   m._idx = idx;
@@ -3346,8 +3382,12 @@ ITEMS.forEach((m, idx) => {{
   (m.rubriche || []).forEach(r => {{ rubricheMap[r] = (rubricheMap[r] || 0) + 1; }});
   if (cat === 'movie' || cat === 'show') {{
     (m.directors || []).forEach(d => {{ directorsMap[d] = (directorsMap[d] || 0) + 1; }});
+    (m.genres || []).forEach(g => {{ genresMap[g] = (genresMap[g] || 0) + 1; }});
     if (m.decade) decadesMap[m.decade] = (decadesMap[m.decade] || 0) + 1;
   }}
+  const gIt = (m.genres || []).map(g => GENRE_IT[g] || g).join(' ');
+  const recT = recs.map(r => r.video_title || '').join(' ');
+  m._q = normSearchStr(`${{m.it_title}} ${{m.orig_title || ''}} ${{m.year || ''}} ${{m.cast || ''}} ${{(m.directors || []).join(' ')}} ${{(m.genres || []).join(' ')}} ${{gIt}} ${{recT}}`);
 }});
 
 document.getElementById('tabMovie').textContent = `🎬 Film (${{counts.movie || 0}})`;
@@ -3364,6 +3404,7 @@ function countAdvActive() {{
   let n = 0;
   if (selectedCreators.size > 0) n += selectedCreators.size;
   if (minConsensus >= 2) n++;
+  if (genreFilter && genreFilter.value !== 'ALL') n++;
   if (directorFilter.value !== 'ALL') n++;
   if (rubricaFilter.value !== 'ALL') n++;
   if (decadeFilter.value !== 'ALL') n++;
@@ -3384,20 +3425,20 @@ function updateProvTriggerLabel() {{
   const btn = document.getElementById('provTriggerBtn');
   const lbl = document.getElementById('provTriggerLabel');
   const myBtn = document.getElementById('btnMySubs');
+  const arr = Array.from(savedSubs);
   if (myBtn) {{
-    const n = savedSubs.size;
+    const n = arr.length;
     myBtn.textContent = n > 0 ? `⭐ I Miei (${{n}})` : '⭐ I Miei';
     myBtn.classList.toggle('active', mySubsActive && n > 0);
   }}
   if (!lbl) return;
-  if (savedSubs.size === 0) {{
+  if (arr.length === 0) {{
     lbl.textContent = `📺 Scegli Abbonamenti ${{streamCountry}}`;
     if (btn) btn.classList.remove('active-filter');
-  }} else if (savedSubs.size === 1) {{
-    lbl.textContent = `${{flag}} ${{Array.from(savedSubs)[0]}}`;
-    if (btn) btn.classList.toggle('active-filter', mySubsActive);
   }} else {{
-    lbl.textContent = `📺 Modifica (${{savedSubs.size}} salvati)`;
+    const names = arr.slice(0, 3).map(shortProvName).join(' · ');
+    const extra = arr.length > 3 ? ` +${{arr.length - 3}}` : '';
+    lbl.textContent = `${{flag}} ${{names}}${{extra}}`;
     if (btn) btn.classList.toggle('active-filter', mySubsActive);
   }}
 }}
@@ -3407,7 +3448,7 @@ window.toggleMySubsFilter = function() {{
     openProvModal();
     return;
   }}
-  mySubsActive = !mySubsActive;
+  setMySubsActiveState(!mySubsActive);
   if (mySubsActive) {{
     onlyChStreaming = false;
     btnOnlyCh.classList.remove('active');
@@ -3446,11 +3487,11 @@ window.closeProvModal = function(e) {{
 window.selectProvFromModal = function(val) {{
   if (val === 'ALL') {{
     savedSubs.clear();
-    mySubsActive = false;
+    setMySubsActiveState(false);
   }} else {{
     if (savedSubs.has(val)) savedSubs.delete(val);
     else savedSubs.add(val);
-    mySubsActive = savedSubs.size > 0;
+    setMySubsActiveState(savedSubs.size > 0);
     if (mySubsActive) {{
       onlyChStreaming = false;
       btnOnlyCh.classList.remove('active');
@@ -3608,6 +3649,14 @@ Object.entries(rubricheMap).sort((a,b) => b[1] - a[1]).forEach(([r, cnt]) => {{
   rubricaFilter.appendChild(opt);
 }});
 
+Object.entries(genresMap).sort((a,b) => b[1] - a[1]).forEach(([g, cnt]) => {{
+  if (!genreFilter) return;
+  const opt = document.createElement('option');
+  opt.value = g;
+  opt.textContent = `🎭 ${{GENRE_IT[g] || g}} (${{cnt}})`;
+  genreFilter.appendChild(opt);
+}});
+
 Object.entries(directorsMap).sort((a,b) => b[1] - a[1]).slice(0, 250).forEach(([d, cnt]) => {{
   const opt = document.createElement('option');
   opt.value = d;
@@ -3665,7 +3714,7 @@ window.resetConsensus = function() {{
 window.resetAllFilters = function() {{
   searchInput.value = '';
   onlyChStreaming = false;
-  mySubsActive = false;
+  setMySubsActiveState(savedSubs.size > 0);
   shortRuntimeOnly = false;
   minConsensus = 1;
   btnOnlyCh.classList.remove('active');
@@ -3675,6 +3724,7 @@ window.resetAllFilters = function() {{
   creatorFilter.value = 'ALL';
   syncCreatorChipsUI();
   updateProvTriggerLabel();
+  if (genreFilter) genreFilter.value = 'ALL';
   rubricaFilter.value = 'ALL';
   directorFilter.value = 'ALL';
   decadeFilter.value = 'ALL';
@@ -3716,10 +3766,13 @@ function renderActiveFiltersBar() {{
     tags.push(`<span class="active-tag" onclick="onlyChStreaming=false; btnOnlyCh.classList.remove('active'); render();">${{getCountryFlag()}} Tutti Streaming ${{streamCountry}} ✕</span>`);
   }}
   if (mySubsActive && savedSubs.size > 0) {{
-    tags.push(`<span class="active-tag" onclick="mySubsActive=false; updateProvTriggerLabel(); render();">⭐ Miei Abbonamenti (${{Array.from(savedSubs).join(', ')}}) ✕</span>`);
+    tags.push(`<span class="active-tag" onclick="setMySubsActiveState(false); updateProvTriggerLabel(); render();">⭐ Miei Abbonamenti (${{Array.from(savedSubs).map(shortProvName).join(', ')}}) ✕</span>`);
   }}
   if (shortRuntimeOnly) {{
     tags.push(`<span class="active-tag" onclick="toggleShortRuntime()">⏱️ Sotto le 2h ✕</span>`);
+  }}
+  if (genreFilter && genreFilter.value !== 'ALL') {{
+    tags.push(`<span class="active-tag" onclick="genreFilter.value='ALL'; render();">🎭 ${{GENRE_IT[genreFilter.value] || genreFilter.value}} ✕</span>`);
   }}
   if (rubricaFilter.value !== 'ALL') {{
     tags.push(`<span class="active-tag" onclick="rubricaFilter.value='ALL'; render();">${{rubricaFilter.value}} ✕</span>`);
@@ -3787,6 +3840,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {{
     document.getElementById('watchedSeg').style.display = isVideo ? '' : 'none';
     const srBtn = document.getElementById('btnShortRuntime');
     if (srBtn) srBtn.style.display = activeCategory === 'movie' ? '' : 'none';
+    if (genreFilter) genreFilter.style.display = isVideo ? '' : 'none';
     directorFilter.style.display = isVideo ? '' : 'none';
     rubricaFilter.style.display = isVideo ? '' : 'none';
     decadeFilter.style.display = isVideo ? '' : 'none';
@@ -3809,7 +3863,7 @@ btnCountry.addEventListener('click', () => {{
 btnOnlyCh.addEventListener('click', () => {{
   onlyChStreaming = !onlyChStreaming;
   if (onlyChStreaming) {{
-    mySubsActive = false;
+    setMySubsActiveState(false);
     updateProvTriggerLabel();
   }}
   btnOnlyCh.classList.toggle('active', onlyChStreaming);
@@ -3818,6 +3872,7 @@ btnOnlyCh.addEventListener('click', () => {{
 searchInput.addEventListener('input', render);
 creatorFilter.addEventListener('change', render);
 providerFilter.addEventListener('change', render);
+if (genreFilter) genreFilter.addEventListener('change', render);
 rubricaFilter.addEventListener('change', render);
 directorFilter.addEventListener('change', () => {{ buildInsightsClouds(); render(); }});
 decadeFilter.addEventListener('change', () => {{ buildInsightsClouds(); render(); }});
@@ -3825,7 +3880,9 @@ watchedFilter.addEventListener('change', render);
 sortFilter.addEventListener('change', render);
 
 function getFilteredItems() {{
-  const q = searchInput.value.trim().toLowerCase();
+  const qNorm = normSearchStr(searchInput.value);
+  const qTokens = qNorm ? qNorm.split(' ') : [];
+  const gen = genreFilter ? genreFilter.value : 'ALL';
   const rub = rubricaFilter.value;
   const dir = directorFilter.value;
   const dec = decadeFilter.value;
@@ -3852,15 +3909,14 @@ function getFilteredItems() {{
       if (shortRuntimeOnly && activeCategory === 'movie' && (!m.runtime || m.runtime >= 120)) return false;
       if (wMode === 'UNWATCHED' && m.watched) return false;
       if (wMode === 'WATCHED' && !m.watched) return false;
+      if (gen !== 'ALL' && !(m.genres || []).includes(gen)) return false;
       if (dir !== 'ALL' && !(m.directors || []).includes(dir)) return false;
       if (dec !== 'ALL' && m.decade !== dec) return false;
     }}
     if (rub !== 'ALL' && !(m.rubriche || []).includes(rub)) return false;
-    if (q) {{
-      const recTitles = (m.recommendations || []).map(r => r.video_title).join(' ');
-      const dirs = (m.directors || []).join(' ');
-      const hay = `${{m.it_title}} ${{m.orig_title || ''}} ${{m.year || ''}} ${{m.cast || ''}} ${{dirs}} ${{recTitles}}`.toLowerCase();
-      if (!hay.includes(q)) return false;
+    if (qTokens.length > 0) {{
+      const hay = m._q || '';
+      if (!qTokens.every(tok => hay.includes(tok))) return false;
     }}
     return true;
   }});
@@ -3874,7 +3930,7 @@ function getFilteredItems() {{
     if (sortMode === 'CONSENSUS') return (b.creator_count || 1) - (a.creator_count || 1) || (b.year || 0) - (a.year || 0);
     if (sortMode === 'YEAR_DESC') return (b.year || 0) - (a.year || 0);
     if (sortMode === 'YEAR_ASC') return (a.year || 9999) - (b.year || 9999);
-    if (sortMode === 'MY_RATING') return (b.my_rating || 0) - (a.my_rating || 0);
+    if (sortMode === 'MY_RATING') return (b.my_rating || 0) - (a.my_rating || 0) || (b.personal_score || 0) - (a.personal_score || 0);
     if (sortMode === 'TITLE_ASC') return (a.it_title || '').localeCompare(b.it_title || '');
     return 0;
   }});
@@ -3893,9 +3949,10 @@ function renderCardHtml(m) {{
     const gnStr = formatGenresIt(m.genres);
     const subLine = [m.year, rtStr, gnStr || ((!sameTitle && m.orig_title) ? m.orig_title : '')].filter(Boolean).join(' • ');
     const flag = getCountryFlag();
-    const chBadges = getActiveFlatrate(m).map(p =>
-      `<a class="ch-pill" href="${{p.link || '#'}}" target="_blank" rel="noopener">${{flag}} ${{p.name}}</a>`
-    ).join('');
+    const chBadges = getSortedFlatrate(m).map(p => {{
+      const isMine = savedSubs.has(p.name);
+      return `<a class="ch-pill${{isMine ? ' mine' : ''}}" href="${{p.link || '#'}}" target="_blank" rel="noopener">${{isMine ? '⭐' : flag}} ${{p.name}}</a>`;
+    }}).join('');
 
     // Zero-Bias: mostra regista e chi ha consigliato il film (critici + MovieLens + Criticker) SOLO dopo che è stato visto!
     const dirBadges = isWatched
@@ -3975,6 +4032,7 @@ function renderCardHtml(m) {{
       <div class="card watched-clickable">
         <div class="poster-wrap" ${{clickCardAttr}}>
           ${{m.poster_url ? `<img src="${{m.poster_url}}" alt="${{m.it_title}}" loading="lazy">` : ''}}
+          ${{isWatched && m.my_rating ? `<span class="rating-ribbon">★ ${{m.my_rating}}/10</span>` : ''}}
           ${{isWatched ? `<span class="watched-ribbon">✓ VISTO</span>` : ''}}
           <div class="ch-strip" onclick="event.stopPropagation()">${{chBadges}}</div>
         </div>
@@ -4058,6 +4116,7 @@ window.openSimModal = function(idx) {{
   const src = ITEMS[idx];
   if (!src) return;
   activeSimIdx = idx;
+  simOnlyStream = savedSubs.size > 0;
   const modal = document.getElementById('simModal');
   renderSimModalContent();
   if (modal) modal.classList.add('open');
@@ -4098,8 +4157,15 @@ function renderSimModalContent() {{
   }}
   cands = cands.slice(0, 8);
 
+  if (cands.length === 0 && simOnlyStream) {{
+    const allUnwatched = rawList.filter(c => !c.watched).slice(0, 8);
+    if (allUnwatched.length > 0) {{
+      gridEl.innerHTML = `<div style="grid-column:1/-1;padding:8px 12px;border-radius:10px;background:rgba(245,197,24,0.1);border:1px solid rgba(245,197,24,0.35);color:#fde047;font-size:12.5px;">Nessuno dei simili è attualmente su <strong>${{Array.from(savedSubs).map(shortProvName).join(', ')}}</strong>: ecco tutti i ${{allUnwatched.length}} simili non visti.</div>` + allUnwatched.map(renderCardHtml).join('');
+      return;
+    }}
+  }}
   if (cands.length === 0) {{
-    gridEl.innerHTML = `<div style="grid-column:1/-1;padding:32px 14px;text-align:center;color:var(--muted);">Nessun titolo simile non visto trovato coi filtri attuali${{simOnlyStream ? (savedSubs.size > 0 ? ' nei tuoi abbonamenti' : ' in abbonamento ' + streamCountry) : ''}}.</div>`;
+    gridEl.innerHTML = `<div style="grid-column:1/-1;padding:32px 14px;text-align:center;color:var(--muted);">Nessun titolo simile non visto trovato coi filtri attuali.</div>`;
     return;
   }}
   // Usa renderCardHtml(c): essendo c.watched === false, mantiene 100% Zero-Bias (niente registi né critici)!
@@ -4146,9 +4212,10 @@ window.openBlindModal = async function(idx) {{
     gnStr ? `<span class="blind-pill">🎞️ ${{gnStr}}</span>` : '',
   ].filter(Boolean).join('');
 
-  const streamBtns = getActiveFlatrate(m).map(p =>
-    `<a class="ch-pill" href="${{p.link || '#'}}" target="_blank" rel="noopener" style="padding:7px 12px;font-size:13px;">${{flag}} Guarda su ${{p.name}} ↗</a>`
-  ).join('');
+  const streamBtns = getSortedFlatrate(m).map(p => {{
+    const isMine = savedSubs.has(p.name);
+    return `<a class="ch-pill${{isMine ? ' mine' : ''}}" href="${{p.link || '#'}}" target="_blank" rel="noopener" style="padding:7px 12px;font-size:13px;">${{isMine ? '⭐' : flag}} Guarda su ${{p.name}} ↗</a>`;
+  }}).join('');
   const traktUrl = m.external_url || (m.imdb_id ? `https://app.trakt.tv/${{(m.category === 'show' || m.media_type === 'show') ? 'shows' : 'movies'}}/${{m.imdb_id}}` : '');
 
   const renderBlindInner = (plotHtml) => {{
@@ -4546,10 +4613,62 @@ def normalize_and_deduplicate_items(items_dict):
     return merged
 
 
-def enrich_directors_via_wikidata_sparql(items_dict):
+def canonicalize_all_directors(items_dict):
     """
-    Recupera in blocco il vero Regista ufficiale (proprietà Wikidata P57) per tutti i film
-    dotati di IMDb ID in pochi secondi tramite una query SPARQL batch su Wikidata!
+    Unifica varianti ortografiche / accenti dello stesso regista nell'intero DB
+    (es. 'Roman Polański' + 'Roman Polanski', 'Kim Ji-Woon' + 'Kim Ji-woon', 'Anurag Kasyap' + 'Anurag Kashyap')
+    scegliendo la grafia più frequente nel catalogo ed eliminando duplicati sulla stessa scheda.
+    """
+    MANUAL_FIXES = {
+        "anurag kasyap": "Anurag Kashyap",
+    }
+    counts = {}
+    for it in items_dict.values():
+        raw_d = it.get("director") or ""
+        for p in raw_d.split(","):
+            nd = normalize_director_name(p.strip())
+            if nd:
+                counts[nd] = counts.get(nd, 0) + 1
+
+    def _dkey(name):
+        low = name.lower().strip()
+        if low in MANUAL_FIXES:
+            low = MANUAL_FIXES[low].lower()
+        folded = unicodedata.normalize("NFKD", low).encode("ascii", "ignore").decode("ascii")
+        return re.sub(r"[^a-z0-9]+", "", folded)
+
+    best_by_key = {}
+    for name, cnt in counts.items():
+        k = _dkey(name)
+        if not k:
+            continue
+        if name.lower() in MANUAL_FIXES:
+            cand = MANUAL_FIXES[name.lower()]
+            cand_cnt = counts.get(cand, cnt) + 1000
+        else:
+            cand, cand_cnt = name, cnt
+        prev = best_by_key.get(k)
+        if prev is None or cand_cnt > prev[1]:
+            best_by_key[k] = (cand, cand_cnt)
+
+    for it in items_dict.values():
+        raw_d = it.get("director") or ""
+        if not raw_d:
+            continue
+        clean_parts, seen_k = [], set()
+        for p in raw_d.split(","):
+            nd = normalize_director_name(p.strip())
+            k = _dkey(nd)
+            if k and k not in seen_k:
+                seen_k.add(k)
+                clean_parts.append(best_by_key.get(k, (nd, 1))[0])
+        it["director"] = ", ".join(clean_parts)
+
+
+def enrich_directors_via_wikidata_sparql(items_dict, trakt_fallback_limit=60):
+    """
+    Recupera in blocco il vero Regista ufficiale (proprietà Wikidata P57 con rdfs:label esplicito,
+    più fallback Trakt /people) per tutti i film dotati di IMDb ID.
     """
     missing_tt = []
     for it in items_dict.values():
@@ -4563,23 +4682,24 @@ def enrich_directors_via_wikidata_sparql(items_dict):
         return
 
     tt_to_dirs = {}
-    chunk_size = 120
+    chunk_size = 100
     for i in range(0, len(unique_tt), chunk_size):
         chunk = unique_tt[i : i + chunk_size]
         values_str = " ".join(f'"{tt}"' for tt in chunk)
         sparql = f"""
-        SELECT ?imdb ?dirLabel WHERE {{
+        SELECT ?imdb (COALESCE(?enL, ?itL) AS ?dirLabel) WHERE {{
           VALUES ?imdb {{ {values_str} }}
           ?item wdt:P345 ?imdb ;
                 wdt:P57 ?dir .
-          SERVICE wikibase:label {{ bd:serviceParam wikibase:language "it,en". }}
+          OPTIONAL {{ ?dir rdfs:label ?enL . FILTER(LANG(?enL) = "en") }}
+          OPTIONAL {{ ?dir rdfs:label ?itL . FILTER(LANG(?itL) = "it") }}
         }}
         """
         try:
             r = requests.post(
                 "https://query.wikidata.org/sparql",
                 data={"query": sparql, "format": "json"},
-                headers=WIKI_HEADERS,
+                headers={"User-Agent": "MomoVaultCineSync/1.1 (https://github.com/MomoGabr/momo-vault)"},
                 timeout=20,
             )
             if r.status_code == 200:
@@ -4594,9 +4714,30 @@ def enrich_directors_via_wikidata_sparql(items_dict):
         except Exception:
             pass
 
+    still_missing = [tt for tt in unique_tt if tt not in tt_to_dirs][:trakt_fallback_limit]
+    if still_missing:
+        hdrs = {"trakt-api-version": "2", "trakt-api-key": DEFAULT_TRAKT_CLIENT_ID}
+        for tt in still_missing:
+            try:
+                rp = requests.get(f"https://api.trakt.tv/movies/{tt}/people", headers=hdrs, timeout=6)
+                if rp.status_code == 200:
+                    directing = ((rp.json() or {}).get("crew") or {}).get("directing") or []
+                    d_names = []
+                    for entry in directing:
+                        jobs = entry.get("jobs") or ([entry["job"]] if entry.get("job") else [])
+                        nm = ((entry.get("person") or {}).get("name") or "").strip()
+                        if nm and any("director" in str(j).lower() and "assistant" not in str(j).lower() for j in jobs):
+                            if nm not in d_names:
+                                d_names.append(nm)
+                    if d_names:
+                        tt_to_dirs[tt] = d_names[:2]
+                time.sleep(0.12)
+            except Exception:
+                pass
+
     for it in items_dict.values():
         tt = it.get("imdb_id")
-        if tt and tt in tt_to_dirs:
+        if tt and tt in tt_to_dirs and not it.get("director"):
             it["director"] = ", ".join(tt_to_dirs[tt][:2])
 
 
@@ -4604,6 +4745,7 @@ def save_db(db_data):
     if "items" in db_data:
         db_data["items"] = normalize_and_deduplicate_items(db_data["items"])
         enrich_directors_via_wikidata_sparql(db_data["items"])
+        canonicalize_all_directors(db_data["items"])
     tmp = DB_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(db_data, f, ensure_ascii=False, indent=2)
