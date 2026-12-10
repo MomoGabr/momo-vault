@@ -1,9 +1,12 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-09` · 📚 **Opere nel Vault:** `10.463` · 👁️ **Visti Trakt:** `347` · ⏱️ **Sync:** `1x / giorno`
+> 🔄 **Ultimo refresh:** `2026-12-10` · 📚 **Opere nel Vault:** `10.455` · 👁️ **Visti Trakt:** `348` · ⏱️ **Sync:** `1x / giorno`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-10` | 🩵 **Francesco Alò** | [I Swear - È più forte di me (2025)](https://app.trakt.tv/movies/tt31514146) | [Cinu](https://www.cinu.ch/de-ch/film/i-swear.html) | [▶️ "I Swear" di Kirk Jones - recensione](https://youtu.be/1a0uBVDdJ9A?t=0s) |
+| `2026-12-10` | 🟡 **Roger Ebert** | [The Murder of JonBenét Ramsey (2026) 📺](https://app.trakt.tv/shows/tt31614143) | [Netflix](https://www.netflix.com/title/82925778) | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/the-murder-of-jonbenet-ramsey-melissa-mccarthy-clive-owen-netflix-tv-review-2026) |
+| `2026-12-10` | 🟡 **Roger Ebert** | [Dune: Part Three (2026)](https://app.trakt.tv/movies/tt31378509) | — | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/dune-part-3-timothee-chalamet-zendaya-robert-pattinson-film-review-2026) |
 | `2026-12-05` | 🟣 **Piero Scaruffi** | [Magellan (2025)](https://app.trakt.tv/movies/tt36456563) | — | [🔗 Scheda Scaruffi (7.1/10)](https://www.scaruffi.com/cinema/best25.html) |
 | `2026-12-04` | 🟡 **Roger Ebert** | [Jane Elliott Against the World (2026)](https://app.trakt.tv/movies/tt39150251) | — | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/jane-elliott-against-the-world-documentary-movie-review-2026) |
 | `2026-12-04` | 🟡 **Roger Ebert** | [The Bend in the River (2025)](https://app.trakt.tv/movies/tt37969239) | [Netflix](https://www.netflix.com/title/82832148) | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/the-bend-in-the-river-documentary-film-review-2026) |
