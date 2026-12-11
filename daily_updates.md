@@ -1,9 +1,10 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-10` · 📚 **Opere nel Vault:** `10.455` · 👁️ **Visti Trakt:** `348` · ⏱️ **Sync:** `1x / giorno`
+> 🔄 **Ultimo refresh:** `2026-12-11` · 📚 **Opere nel Vault:** `10.303` · 👁️ **Visti Trakt:** `31` · ⏱️ **Sync:** `1x / giorno`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-11` | 🟡 **Roger Ebert** | [Tender Loving Care (2026)](https://app.trakt.tv/movies/tt35638092) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/tender-loving-care-mike-leigh-film-review-2026) |
 | `2026-12-10` | 🩵 **Francesco Alò** | [I Swear - È più forte di me (2025)](https://app.trakt.tv/movies/tt31514146) | [Cinu](https://www.cinu.ch/de-ch/film/i-swear.html) | [▶️ "I Swear" di Kirk Jones - recensione](https://youtu.be/1a0uBVDdJ9A?t=0s) |
 | `2026-12-10` | 🟡 **Roger Ebert** | [The Murder of JonBenét Ramsey (2026) 📺](https://app.trakt.tv/shows/tt31614143) | [Netflix](https://www.netflix.com/title/82925778) | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/the-murder-of-jonbenet-ramsey-melissa-mccarthy-clive-owen-netflix-tv-review-2026) |
 | `2026-12-10` | 🟡 **Roger Ebert** | [Dune: Part Three (2026)](https://app.trakt.tv/movies/tt31378509) | — | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/dune-part-3-timothee-chalamet-zendaya-robert-pattinson-film-review-2026) |
