@@ -1,9 +1,13 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-11` · 📚 **Opere nel Vault:** `10.303` · 👁️ **Visti Trakt:** `31` · ⏱️ **Sync:** `1x / giorno`
+> 🔄 **Ultimo refresh:** `2026-12-12` · 📚 **Opere nel Vault:** `10.305` · 👁️ **Visti Trakt:** `31` · ⏱️ **Sync:** `1x / giorno`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-12` | 🩵 **Francesco Alò** | [Dune: Part Three (2026)](https://app.trakt.tv/movies/tt31378509) | — | [▶️ "Dune - Parte Tre" di Denis Villeneuve - recensione](https://youtu.be/OkbVwkun7rA?t=0s) |
+| `2026-12-12` | 🟡 **Roger Ebert** | [The Debut (2026)](https://app.trakt.tv/movies/tt34718200) | — | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/the-debut-julianne-moore-jesse-eisenberg-paul-giamatti-a24-film-review-2026) |
+| `2026-12-12` | 🟡 **Roger Ebert** | [Rex: A Dinosaur’s Story (2026) 📺](https://app.trakt.tv/movies/tt32493765) | [Netflix](https://www.netflix.com/title/81612719) | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/rex-a-dinosaurs-story-dinosaur-film-review-2026) |
+| `2026-12-12` | 🟡 **Roger Ebert** | [Red Snow (2026)](https://app.trakt.tv/movies/tt36119435) | — | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/red-snow-shudder-santa-horror-film-review-2026) |
 | `2026-12-11` | 🟡 **Roger Ebert** | [Tender Loving Care (2026)](https://app.trakt.tv/movies/tt35638092) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/tender-loving-care-mike-leigh-film-review-2026) |
 | `2026-12-10` | 🩵 **Francesco Alò** | [I Swear - È più forte di me (2025)](https://app.trakt.tv/movies/tt31514146) | [Cinu](https://www.cinu.ch/de-ch/film/i-swear.html) | [▶️ "I Swear" di Kirk Jones - recensione](https://youtu.be/1a0uBVDdJ9A?t=0s) |
 | `2026-12-10` | 🟡 **Roger Ebert** | [The Murder of JonBenét Ramsey (2026) 📺](https://app.trakt.tv/shows/tt31614143) | [Netflix](https://www.netflix.com/title/82925778) | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/the-murder-of-jonbenet-ramsey-melissa-mccarthy-clive-owen-netflix-tv-review-2026) |
