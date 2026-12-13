@@ -1,6 +1,6 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-13` · 📚 **Opere nel Vault:** `10.290` · 👁️ **Visti Trakt:** `31` · ⏱️ **Sync:** `1x / giorno`
+> 🔄 **Ultimo refresh:** `2026-12-13` · 📚 **Opere nel Vault:** `10.518` · 👁️ **Visti Trakt:** `349` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |

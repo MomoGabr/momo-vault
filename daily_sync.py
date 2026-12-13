@@ -670,7 +670,7 @@ def render_daily_html(rows, today_str, total_items_fmt, total_watched_fmt, by_im
             f"</tr>"
         )
     rows_joined = "\n".join(tr_html)
-    warn_html = ' &nbsp;·&nbsp; <span style="color:#f0883e;">⚠️ Trakt in cache (verificare token)</span>' if trakt_warn else ""
+    warn_html = ' &nbsp;·&nbsp; <span style="color:#f0883e;">⚠️ Trakt: dati parziali o assenti, storico conservato</span>' if trakt_warn else ""
     return f"""<!DOCTYPE html>
 <html lang="it">
 <head>
@@ -844,7 +844,7 @@ def update_daily_log_file(daily_log, total_items, total_watched, db_items=None, 
     today_str = today_ch_str()
     total_items_fmt = f"{total_items:,}".replace(",", ".")
     total_watched_fmt = f"{total_watched:,}".replace(",", ".")
-    trakt_warn_md = " · ⚠️ **Trakt:** `cache (rinnovare token)`" if not trakt_live_ok else ""
+    trakt_warn_md = " · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`" if not trakt_live_ok else ""
 
     md_lines = [
         "# 🎬 Momo Vault — Registro Aggiornamenti",
@@ -885,13 +885,7 @@ def main():
     with open(cd.DB_PATH, encoding="utf-8") as f:
         db_data = json.load(f)
 
-    trakt_live_ok = bool(watched_imdb)
-    if watched_imdb:
-        db_data["watched_imdb"] = list(watched_imdb)
-        db_data["ratings_imdb"] = ratings_imdb
-    else:
-        watched_imdb = set(db_data.get("watched_imdb", []))
-        ratings_imdb = db_data.get("ratings_imdb", {})
+    watched_imdb, ratings_imdb, trakt_live_ok = cd.merge_trakt_state(db_data, watched_imdb, ratings_imdb)
 
     processed_set = set(db_data.get("processed_videos", []))
     daily_log = []

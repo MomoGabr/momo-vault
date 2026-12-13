@@ -1788,6 +1788,26 @@ def fetch_user_trakt_state(headers):
         return set(), {}
 
 
+def merge_trakt_state(db_data, watched_imdb, ratings_imdb):
+    """Trakt può restituire solo i titoli recenti, anche con HTTP 200 e una sola pagina.
+    Un ID assente non è una cancellazione. Un nuovo voto esplicito sostituisce il precedente.
+    """
+    incoming = set(watched_imdb)
+    votes = {tt: v for tt, v in ratings_imdb.items() if type(v) is int and 1 <= v <= 10}
+    saved = set(db_data.get("watched_imdb", []))
+    ratings = db_data.get("ratings_imdb", {})
+    missing_watched = len(saved - incoming)
+    missing_votes = len(ratings.keys() - votes.keys())
+    complete = bool(incoming) and not (missing_watched or missing_votes)
+    if not complete:
+        print(f"  ⚠️ Trakt parziale o non disponibile: conservati {missing_watched} visti e {missing_votes} voti assenti dalla risposta")
+    watched = saved | incoming
+    ratings = {**ratings, **votes}
+    db_data["watched_imdb"] = sorted(watched)
+    db_data["ratings_imdb"] = ratings
+    return watched, ratings, complete
+
+
 def infer_item_metadata_for_ui(item):
     recs = item.get("recommendations", [])
     directors = set()
@@ -4341,20 +4361,21 @@ async function syncLiveTraktFromBrowser() {{
     }});
     rMov.forEach(x => {{ const id = x.movie?.ids?.imdb; if (id) {{ liveWatched.add(id); liveRatings[id] = x.rating; }} }});
     rShow.forEach(x => {{ const id = x.show?.ids?.imdb; if (id) {{ liveRatings[id] = x.rating; }} }});
-    if (liveWatched.size > 0) {{
-      let changed = false;
-      ITEMS.forEach(m => {{
-        if (!m.imdb_id) return;
-        const w = liveWatched.has(m.imdb_id);
-        const rt = liveRatings[m.imdb_id];
-        if (Boolean(m.watched) !== w || m.my_rating !== rt) {{
-          m.watched = w;
-          if (rt) m.my_rating = rt; else delete m.my_rating;
-          changed = true;
-        }}
-      }});
-      if (changed) render();
-    }}
+    // Il profilo pubblico può mostrare solo gli ultimi 25 film: integra lo storico della pagina.
+    let changed = false;
+    ITEMS.forEach(m => {{
+      if (!m.imdb_id) return;
+      if (liveWatched.has(m.imdb_id) && !m.watched) {{
+        m.watched = true;
+        changed = true;
+      }}
+      const rt = liveRatings[m.imdb_id];
+      if (Number.isInteger(rt) && rt >= 1 && rt <= 10 && rt !== m.my_rating) {{
+        m.my_rating = rt;
+        changed = true;
+      }}
+    }});
+    if (changed) render();
   }} catch (err) {{
     console.warn('Live Trakt sync skip:', err);
   }}
@@ -4534,11 +4555,11 @@ def dedup_recs_list(recs):
     return unique
 
 
-def normalize_and_deduplicate_items(items_dict):
+def normalize_and_deduplicate_items(items_dict, watched_imdb=()):
     """
     Unifica automaticamente i doppioni (es. 'Furiosa' e 'Furiosa: A Mad Max Saga',
     o schede rimaste senza IMDb ID con la corrispondente scheda dotata di IMDb ID)
-    e rimuove le schede orfane prive di raccomandazioni.
+    e rimuove le schede prive di raccomandazioni, salvo quelle nello storico.
     """
     merged = {}
     by_imdb = {}
@@ -4555,7 +4576,7 @@ def normalize_and_deduplicate_items(items_dict):
         if cat in ("movie", "show"):
             item["it_title"] = clean_movie_display_title(item.get("it_title", ""))
         item["recommendations"] = dedup_recs_list(item.get("recommendations", []))
-        if not item["recommendations"]:
+        if not item["recommendations"] and item.get("imdb_id") not in watched_imdb:
             continue
         t_low = (item.get("it_title") or "").strip().lower()
         t_alnum = re.sub(r"\W+", "", t_low)
@@ -4743,7 +4764,7 @@ def enrich_directors_via_wikidata_sparql(items_dict, trakt_fallback_limit=60):
 
 def save_db(db_data):
     if "items" in db_data:
-        db_data["items"] = normalize_and_deduplicate_items(db_data["items"])
+        db_data["items"] = normalize_and_deduplicate_items(db_data["items"], set(db_data.get("watched_imdb", [])))
         enrich_directors_via_wikidata_sparql(db_data["items"])
         canonicalize_all_directors(db_data["items"])
     tmp = DB_PATH + ".tmp"
@@ -4773,12 +4794,7 @@ def main():
         except Exception:
             pass
 
-    if watched_imdb:
-        db_data["watched_imdb"] = list(watched_imdb)
-        db_data["ratings_imdb"] = ratings_imdb
-    else:
-        watched_imdb = set(db_data.get("watched_imdb", []))
-        ratings_imdb = db_data.get("ratings_imdb", {})
+    watched_imdb, ratings_imdb, _ = merge_trakt_state(db_data, watched_imdb, ratings_imdb)
 
     processed_set = set(db_data.get("processed_videos", []))
     existing_by_raw = {}

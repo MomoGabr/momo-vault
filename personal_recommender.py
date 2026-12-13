@@ -192,6 +192,9 @@ def build_distilled_matrix(ml_dir="/tmp/ml-32m", min_ml_votes=150, target_ml_use
     headers = cd.get_trakt_headers()
     _, momo_ratings = cd.fetch_user_trakt_state(headers)
     momo_imdbs = set(momo_ratings.keys())
+    if os.path.exists(cd.DB_PATH):
+        with open(cd.DB_PATH, encoding="utf-8") as f:
+            momo_imdbs.update(json.load(f).get("ratings_imdb", {}))
     print(f"   • Voti Trakt attuali di Momo: {len(momo_imdbs)}")
 
     print("🧠 [2/4] Scansiono i 32.000.000 di voti in ratings.csv per statistiche film e selezione cinefili...")
@@ -578,14 +581,14 @@ def _fetch_imdb_quick_card(tt, fallback_title, fallback_year):
         )
         if r.status_code == 200:
             d_list = r.json().get("d") or []
-            hit = next((x for x in d_list if x.get("id") == tt), d_list[0] if d_list else None)
+            hit = next((x for x in d_list if x.get("id") == tt), None)
             if hit:
                 qid = hit.get("qid") or ""
                 if qid in SKIP_IMDB_QIDS:
                     return None
                 if qid in ("tvSeries", "tvMiniSeries"):
                     cat_out = "show"
-                orig_t = (hit.get("l") or fallback_title).strip()
+                orig_t = (hit.get("l") or fallback_title or "").strip()
                 it_t = orig_t
                 yr = hit.get("y") or yr
                 cast = (hit.get("s") or "").strip()
@@ -595,6 +598,8 @@ def _fetch_imdb_quick_card(tt, fallback_title, fallback_year):
     except Exception:
         pass
 
+    if not it_t:
+        return None
     runtime = None
     genres = []
     try:
@@ -663,18 +668,31 @@ def _make_algo_recs(tt, title, psi, ml):
     return recs
 
 
+def add_missing_watched_cards(items, watched):
+    """Lo storico include anche titoli che nessuna fonte ha consigliato."""
+    missing = sorted(watched - {it.get("imdb_id") for it in items.values()})
+    if not missing:
+        return
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for card in pool.map(lambda tt: _fetch_imdb_quick_card(tt, "", None), missing):
+            if card:
+                items[card["id"]] = card
+
+
 def sync_personal_recommendations_to_db(db_data, ratings_imdb, max_new_jw=220):
     """
     Ricalcola i punteggi personali MovieLens (>= 3.5★) e Criticker (PSI >= 70) sui voti Trakt di Momo:
     - Aggiorna i badge su tutti i film gia' nel Vault
-    - Rimuove automaticamente i film solo-algoritmo scesi sotto soglia dopo nuovi voti bassi di Momo
+    - Rimuove i film solo-algoritmo scesi sotto soglia, tranne quelli già visti
     - Arricchisce e inserisce nel Vault tutti i nuovi film sopra soglia (con IMDb + Wikidata registi + JustWatch CH)
     """
+    items = db_data["items"]
+    watched = set(db_data.get("watched_imdb", []))
+    add_missing_watched_cards(items, watched)
     scores = compute_personal_scores(ratings_imdb)
     if not scores:
         return 0, 0
 
-    items = db_data["items"]
     non_feature = set(db_data.get("non_feature_imdbs") or [])
 
     # 1. Rimuovi vecchie raccomandazioni algoritmiche per ricalcolarle da zero sui voti aggiornati
@@ -687,7 +705,7 @@ def sync_personal_recommendations_to_db(db_data, ratings_imdb, max_new_jw=220):
         sc = scores.get(tt) if tt else None
         algo_recs = _make_algo_recs(tt, it.get("orig_title") or it.get("it_title") or "", sc["psi"], sc["ml"]) if sc else []
 
-        if not human_recs and not algo_recs:
+        if not human_recs and not algo_recs and tt not in watched:
             del items[k]
             ejected += 1
             continue
@@ -1230,6 +1248,5 @@ def inject_tag_genome_into_matrix(ml_latest_dir="/tmp/ml-latest", n_dim=64):
     sz_mb = os.path.getsize(MATRIX_PATH) / (1024 * 1024)
     print(f"✅ Tag Genome iniettato in taste_matrix.json.gz ({sz_mb:.2f} MB): {direct_hits} diretti + {imputed_hits} proiettati 2024-2026!")
     return X_norm, tt_to_row1128
-
 
 
