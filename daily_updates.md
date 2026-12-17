@@ -1,9 +1,10 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-16` · 📚 **Opere nel Vault:** `10.515` · 👁️ **Visti Trakt:** `350` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
+> 🔄 **Ultimo refresh:** `2026-12-17` · 📚 **Opere nel Vault:** `10.516` · 👁️ **Visti Trakt:** `350` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-17` | 🟡 **Roger Ebert** | [To Hold a Mountain (2026)](https://app.trakt.tv/movies/tt39150043) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/to-hold-a-mountain-documentary-film-review-2026) |
 | `2026-12-12` | 🩵 **Francesco Alò** | [Dune: Part Three (2026)](https://app.trakt.tv/movies/tt31378509) | — | [▶️ "Dune - Parte Tre" di Denis Villeneuve - recensione](https://youtu.be/OkbVwkun7rA?t=0s) |
 | `2026-12-12` | 🟡 **Roger Ebert** | [The Debut (2026)](https://app.trakt.tv/movies/tt34718200) | — | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/the-debut-julianne-moore-jesse-eisenberg-paul-giamatti-a24-film-review-2026) |
 | `2026-12-12` | 🟡 **Roger Ebert** | [Rex: A Dinosaur’s Story (2026) 📺](https://app.trakt.tv/movies/tt32493765) | [Netflix](https://www.netflix.com/title/81612719) | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/rex-a-dinosaurs-story-dinosaur-film-review-2026) |
