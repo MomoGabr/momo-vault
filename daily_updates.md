@@ -1,9 +1,12 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-18` · 📚 **Opere nel Vault:** `10.516` · 👁️ **Visti Trakt:** `351` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
+> 🔄 **Ultimo refresh:** `2026-12-19` · 📚 **Opere nel Vault:** `10.518` · 👁️ **Visti Trakt:** `351` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-18` | 🟡 **Roger Ebert** | [Clarissa (2026)](https://app.trakt.tv/movies/tt33335610) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/clarissa-sophie-okonedo-film-review-2026) |
+| `2026-12-18` | 🟡 **Roger Ebert** | [La Gradiva (2026)](https://app.trakt.tv/movies/tt36107185) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/la-gradiva-film-review-2026) |
+| `2026-12-18` | 🟡 **Roger Ebert** | [The Day She Returns (2026)](https://app.trakt.tv/movies/tt39368030) | — | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/the-day-she-returns-hong-sang-soo-film-review-2026) |
 | `2026-12-17` | 🔵 **Victorlaszlo88** | [Dune: Part Three (2026)](https://app.trakt.tv/movies/tt31378509) | — | [▶️ MovieBlog- 1129: Recensione Dune Parte Tre](https://youtu.be/Np-HLiR757M?t=0s) |
 | `2026-12-17` | 🟡 **Roger Ebert** | [To Hold a Mountain (2026)](https://app.trakt.tv/movies/tt39150043) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/to-hold-a-mountain-documentary-film-review-2026) |
 | `2026-12-12` | 🩵 **Francesco Alò** | [Dune: Part Three (2026)](https://app.trakt.tv/movies/tt31378509) | — | [▶️ "Dune - Parte Tre" di Denis Villeneuve - recensione](https://youtu.be/OkbVwkun7rA?t=0s) |
