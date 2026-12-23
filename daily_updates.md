@@ -1,9 +1,10 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-22` · 📚 **Opere nel Vault:** `10.519` · 👁️ **Visti Trakt:** `352` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
+> 🔄 **Ultimo refresh:** `2026-12-23` · 📚 **Opere nel Vault:** `10.520` · 👁️ **Visti Trakt:** `352` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-23` | 🩵 **Francesco Alò** | [Salute! (2026)](https://app.trakt.tv/movies/tt42697958) | — | [▶️ "Salute!" di Riccardo Milani - recensione](https://youtu.be/m3OkKZLsqLQ?t=0s) |
 | `2026-12-18` | 🟡 **Roger Ebert** | [Clarissa (2026)](https://app.trakt.tv/movies/tt33335610) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/clarissa-sophie-okonedo-film-review-2026) |
 | `2026-12-18` | 🟡 **Roger Ebert** | [La Gradiva (2026)](https://app.trakt.tv/movies/tt36107185) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/la-gradiva-film-review-2026) |
 | `2026-12-18` | 🟡 **Roger Ebert** | [The Day She Returns (2026)](https://app.trakt.tv/movies/tt39368030) | — | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/the-day-she-returns-hong-sang-soo-film-review-2026) |
