@@ -1,9 +1,15 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-23` · 📚 **Opere nel Vault:** `10.520` · 👁️ **Visti Trakt:** `352` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
+> 🔄 **Ultimo refresh:** `2026-12-24` · 📚 **Opere nel Vault:** `10.523` · 👁️ **Visti Trakt:** `352` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-24` | 🩵 **Francesco Alò** | [Werwulf (2026)](https://app.trakt.tv/movies/tt35514120) | — | [▶️ "Werwulf" di Robert Eggers - recensione](https://youtu.be/fS66_yFX8BQ?t=0s) |
+| `2026-12-24` | 🔵 **Victorlaszlo88** | [Le nuove disavventure di Cliff Booth (2026)](https://app.trakt.tv/movies/tt36408401) | [Netflix](https://www.netflix.com/title/82054606) | [▶️ MovieBlog- 1130: Recensione Le Nuove Disavventure di Cliff Booth](https://youtu.be/n1Xu0_qol2c?t=0s) |
+| `2026-12-24` | 🟡 **Roger Ebert** | [Artificial (2026)](https://app.trakt.tv/movies/tt37171180) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/artificial-andrew-garfield-luca-guadagnino-sam-altman-open-ai-film-review-2026) |
+| `2026-12-24` | 🟡 **Roger Ebert** | [Werwulf (2026)](https://app.trakt.tv/movies/tt35514120) | — | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/werwulf-aaron-taylor-johnson-robert-eggers-willem-dafoe-film-review-2026) |
+| `2026-12-24` | 🟡 **Roger Ebert** | [Beneath the Blue Suburban Skies (2026) 📺](https://app.trakt.tv/movies/tt43635271) | — | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/beneath-the-blue-suburban-skies-edward-burns-movie-review-2026) |
+| `2026-12-24` | 🟡 **Roger Ebert** | [Coward (2026)](https://app.trakt.tv/movies/tt39328391) | — | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/coward-lukas-dhont-film-review-2026) |
 | `2026-12-23` | 🩵 **Francesco Alò** | [Salute! (2026)](https://app.trakt.tv/movies/tt42697958) | — | [▶️ "Salute!" di Riccardo Milani - recensione](https://youtu.be/m3OkKZLsqLQ?t=0s) |
 | `2026-12-18` | 🟡 **Roger Ebert** | [Clarissa (2026)](https://app.trakt.tv/movies/tt33335610) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/clarissa-sophie-okonedo-film-review-2026) |
 | `2026-12-18` | 🟡 **Roger Ebert** | [La Gradiva (2026)](https://app.trakt.tv/movies/tt36107185) | — | [🔗 Recensione (★ 4/4)](https://www.rogerebert.com/reviews/la-gradiva-film-review-2026) |
@@ -37,7 +43,7 @@
 | `2026-11-23` | 🩵 **Francesco Alò** | [Ti presento i Fotter (2026)](https://app.trakt.tv/movies/tt34966140) | — | [▶️ "Ti presento i Fotter" di John Hamburg - recensione](https://youtu.be/tneXI0-DY2w?t=0s) |
 | `2026-11-23` | 🩵 **Francesco Alò** | [La notte delle fragole (2026)](https://app.trakt.tv/movies/tt43339389) | — | [▶️ "La notte delle fragole" di Alessandro Genovesi - recensione](https://youtu.be/gy-rFJCwXz4?t=0s) |
 | `2026-11-23` | 🟡 **Roger Ebert** | [Ti presento i Fotter (2026)](https://app.trakt.tv/movies/tt34966140) | — | [🔗 Recensione RogerEbert.com](https://www.rogerebert.com/reviews/focker-in-law-ben-stiller-robert-de-niro-ariana-grande-movie-review-2026) |
-| `2026-11-22` | 🩵 **Francesco Alò** | [Le nuove disavventure di Cliff Booth (2026)](https://app.trakt.tv/movies/tt36408401) | — | [▶️ "Le nuove disavventure di Cliff Booth" di David Fincher - recensione](https://youtu.be/Ux0X-KPwjcg?t=0s) |
+| `2026-11-22` | 🩵 **Francesco Alò** | [Le nuove disavventure di Cliff Booth (2026)](https://app.trakt.tv/movies/tt36408401) | [Netflix](https://www.netflix.com/title/82054606) | [▶️ "Le nuove disavventure di Cliff Booth" di David Fincher - recensione](https://youtu.be/Ux0X-KPwjcg?t=0s) |
 | `2026-11-20` | 🟢 **I Criticoni** | [Look Back (Anime) (2024)](https://app.trakt.tv/movies/tt31711040) | [Amazon Prime Video](https://app.primevideo.com/detail?gti=amzn1.dv.gti.ff8e068a-bc29-4b2a-bed0-23f65f7d85b1) | [▶️ Live in Napoli per “LOOK BACK” di Hirokazu Kore'eda · Criticoni al Cinema](https://youtu.be/RcQF7Ducupw?t=0s) |
 | `2026-11-20` | 🔵 **Victorlaszlo88** | [The Hunger Games: Sunrise on the Reaping (2026)](https://app.trakt.tv/movies/tt32558705) | — | [▶️ MovieBlog- 1122: Recensione Hunger Games- L'Alba sulla Mietitura](https://youtu.be/2Ah6r7dIlvk?t=0s) |
 | `2026-11-20` | 🩵 **Francesco Alò** | [The Hunger Games: Sunrise on the Reaping (2026)](https://app.trakt.tv/movies/tt32558705) | — | [▶️ "Hunger Games - L'alba sulla mietitura" di Francis Lawrence - recensione](https://youtu.be/89VoTb3N7M0?t=0s) |
