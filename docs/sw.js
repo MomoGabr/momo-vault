@@ -1,7 +1,12 @@
-const CACHE_NAME = 'momo-vault-v9';
+const CACHE_NAME = 'momo-vault-v10';
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './catalog.js',
+  './vault.js',
+  './discovery.js',
+  './cinema.js',
+  './cinema.css',
   './manifest.json',
   './icon-180.png',
   './icon-512.png',
@@ -17,7 +22,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith('momo-vault-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -30,18 +35,22 @@ self.addEventListener('fetch', (event) => {
   // Non mettere mai in cache le API live (Trakt, ecc.)
   if (url.origin !== self.location.origin) return;
 
-  // Pagina principale: prima la rete (piattaforme e voti sempre del giorno), cache solo se offline
+  // I dati cambiano ogni giorno. I dettagli vengono scaricati solo aprendo i visti.
   const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
-  if (isPage) {
+  const isData = url.pathname.endsWith('/catalog.js') || url.pathname.endsWith('/reviews.js');
+  if (isPage || isData) {
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        fetch(req)
-          .then((res) => {
-            if (res && res.status === 200) cache.put(req, res.clone());
-            return res;
-          })
-          .catch(() => cache.match(req).then((c) => c || cache.match('./index.html')))
-      )
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const res = await fetch(req).catch(() => null);
+        if (res?.ok) {
+          await cache.put(req, res.clone()).catch(() => {});
+          return res;
+        }
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        if (isPage) return cache.match('./index.html');
+        return res || Response.error();
+      })
     );
     return;
   }
