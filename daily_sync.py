@@ -1,11 +1,12 @@
 """
 Momo Vault — Daily Autonomous Production Sync (GitHub Actions & Local Cron)
 Controlla i nuovi video pubblicati dai 5 canali YouTube, sincronizza Trakt (visti + voti)
-e rigenera index.html + cine_dashboard.html in ~15 secondi.
+e rigenera il catalogo, le recensioni e la pagina web. Con --offline usa solo i dati locali.
 """
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+import argparse
 import html
 import json
 import os
@@ -873,11 +874,25 @@ def update_daily_log_file(daily_log, total_items, total_watched, db_items=None, 
             f.write(html_content)
 
 
+def build_offline():
+    """Rigenera la PWA e la copia locale dal solo archivio, senza interrogare le API."""
+    with open(cd.DB_PATH, encoding="utf-8") as f:
+        db_data = json.load(f)
+    ratings = db_data.get("ratings_imdb", {})
+    scores = pr.compute_personal_scores(ratings)
+    updated = pr.update_prewatch_forecasts(db_data, scores, ratings)
+    if updated:
+        cd.write_db(db_data)
+    cd.generate_html(db_data, set(db_data.get("watched_imdb", [])), ratings)
+    print(f"Build offline: {len(db_data['items'])} titoli, {updated} pronostici aggiornati.")
+
+
 def main():
     print("🚀 Avvio Daily Autonomous Sync — Momo Vault...")
     headers = cd.get_trakt_headers()
     ch_map = cd.fetch_ch_sources_map(headers)
-    watched_imdb, ratings_imdb = cd.fetch_user_trakt_state(headers)
+    movie_events = {}
+    watched_imdb, ratings_imdb = cd.fetch_user_trakt_state(headers, movie_events)
 
     if not os.path.exists(cd.DB_PATH):
         raise RuntimeError(f"Database non trovato: {cd.DB_PATH}")
@@ -885,7 +900,7 @@ def main():
     with open(cd.DB_PATH, encoding="utf-8") as f:
         db_data = json.load(f)
 
-    watched_imdb, ratings_imdb, trakt_live_ok = cd.merge_trakt_state(db_data, watched_imdb, ratings_imdb)
+    watched_imdb, ratings_imdb, trakt_live_ok = cd.merge_trakt_state(db_data, watched_imdb, ratings_imdb, movie_events)
 
     processed_set = set(db_data.get("processed_videos", []))
     daily_log = []
@@ -992,12 +1007,7 @@ def main():
 
     refresh_streaming_catalog(db_data)
     cd.save_db(db_data)
-    cd.generate_html(db_data, watched_imdb, ratings_imdb)
-    # Rimuovi file HTML duplicati in root eventualmente generati da generate_html (si usa solo docs/index.html)
-    for extra_html in ("cine_dashboard.html", "index.html"):
-        p_extra = os.path.join(cd.BASE_DIR, extra_html)
-        if os.path.exists(p_extra):
-            os.remove(p_extra)
+    cd.generate_html(db_data, watched_imdb, ratings_imdb, standalone=False)
     update_daily_log_file(
         daily_log,
         len(db_data["items"]),
@@ -1009,4 +1019,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--offline", action="store_true", help="Rigenera il sito dal database locale")
+    if parser.parse_args().offline:
+        build_offline()
+    else:
+        main()

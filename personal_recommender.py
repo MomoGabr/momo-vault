@@ -561,6 +561,35 @@ ALGO_CREATORS = {"MovieLens", "Criticker"}
 SKIP_IMDB_QIDS = {"tvEpisode", "short", "tvShort", "videoGame", "musicVideo", "podcastSeries", "podcastEpisode"}
 
 
+def update_prewatch_forecasts(db_data, scores, ratings_imdb, now=None):
+    """Salva l'ultima stima indipendente dal voto, anche sotto le soglie dei badge.
+
+    Lo storico unito di Trakt blocca entrambe le stime già alla prima visione,
+    anche se il voto arriva in un sync successivo. Nessun backfill sui visti.
+    """
+    if not scores:
+        return 0
+    locked = set(db_data.get("watched_imdb", ())) | set(db_data.get("ratings_imdb", {})) | set(ratings_imdb)
+    forecasts = db_data.setdefault("prewatch_imdb", {})
+    timestamp = int(time.time() if now is None else now)
+    updated = 0
+    for item in db_data["items"].values():
+        tt = item.get("imdb_id")
+        if not tt or tt in locked or item.get("category", "movie") != "movie":
+            continue
+        score = scores.get(tt)
+        if not score:
+            continue
+        ml = score["ml"]
+        psi = score["psi"] or None  # 0 indica che mancano abbastanza sosia di gusto.
+        old = forecasts.get(tt)
+        if old and old["ml"] == ml and old["psi"] == psi:
+            continue
+        forecasts[tt] = {"at": timestamp, "ml": ml, "psi": psi}
+        updated += 1
+    return updated
+
+
 def _fetch_imdb_quick_card(tt, fallback_title, fallback_year):
     """
     Recupera in ~40ms dal CDN ufficiale IMDb tipo opera, titolo, anno, cast e poster HD.
@@ -784,6 +813,7 @@ def sync_personal_recommendations_to_db(db_data, ratings_imdb, max_new_jw=220):
             pass
 
     db_data["non_feature_imdbs"] = sorted(non_feature)
+    update_prewatch_forecasts(db_data, scores, ratings_imdb)
     populate_similar_items_in_db(db_data, mat=None, force_all=False, top_k=10)
     print(f"  • {'Bilancio Personale':20s}: +{added_count} nuovi titoli entrati, -{ejected} usciti sotto soglia")
     return added_count, ejected
@@ -1248,5 +1278,3 @@ def inject_tag_genome_into_matrix(ml_latest_dir="/tmp/ml-latest", n_dim=64):
     sz_mb = os.path.getsize(MATRIX_PATH) / (1024 * 1024)
     print(f"✅ Tag Genome iniettato in taste_matrix.json.gz ({sz_mb:.2f} MB): {direct_hits} diretti + {imputed_hits} proiettati 2024-2026!")
     return X_norm, tt_to_row1128
-
-

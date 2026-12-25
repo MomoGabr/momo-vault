@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
 import json
 import os
 import re
@@ -1696,7 +1697,17 @@ def fetch_justwatch_offers(imdb_id, query_title, return_id=False, year=None, cat
     return _ret(ch_flatrate, it_flatrate, no_flatrate, False)
 
 
-def _fetch_trakt_user_lists(user_slug, req_headers):
+def _record_movie_event(events, imdb_id, stamp):
+    if events is None or not stamp:
+        return
+    try:
+        at = datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+    except (AttributeError, TypeError, ValueError):
+        return
+    events[imdb_id] = min(at, events.get(imdb_id, at))
+
+
+def _fetch_trakt_user_lists(user_slug, req_headers, movie_events=None):
     watched_imdb = set()
     ratings_imdb = {}
     auth_error = False
@@ -1729,6 +1740,8 @@ def _fetch_trakt_user_lists(user_slug, req_headers):
                     plays = int(row.get("plays") or 0)
                     if aired <= 0 or plays < aired:
                         continue
+                else:
+                    _record_movie_event(movie_events, imdb_id, row.get("last_watched_at"))
                 watched_imdb.add(imdb_id)
             if len(rows) < 250:
                 break
@@ -1755,6 +1768,7 @@ def _fetch_trakt_user_lists(user_slug, req_headers):
                 if imdb_id:
                     ratings_imdb[imdb_id] = row.get("rating")
                     if endpoint == "movies":
+                        _record_movie_event(movie_events, imdb_id, row.get("rated_at"))
                         watched_imdb.add(imdb_id)
             if len(rows) < 250:
                 break
@@ -1762,14 +1776,14 @@ def _fetch_trakt_user_lists(user_slug, req_headers):
     return watched_imdb, ratings_imdb, auth_error
 
 
-def fetch_user_trakt_state(headers):
+def fetch_user_trakt_state(headers, movie_events=None):
     """
     Sincronizza visti e voti Trakt provando prima /users/me (se presente OAuth token valido)
     con fallback automatico a prova di scadenza su /users/<slug> tramite sola trakt-api-key.
     """
     try:
         if headers.get("Authorization"):
-            watched_imdb, ratings_imdb, auth_err = _fetch_trakt_user_lists("me", headers)
+            watched_imdb, ratings_imdb, auth_err = _fetch_trakt_user_lists("me", headers, movie_events)
             if watched_imdb:
                 return watched_imdb, ratings_imdb
             if auth_err:
@@ -1781,14 +1795,14 @@ def fetch_user_trakt_state(headers):
             "trakt-api-key": headers.get("trakt-api-key") or DEFAULT_TRAKT_CLIENT_ID,
         }
         pub_user = os.environ.get("TRAKT_USERNAME") or DEFAULT_TRAKT_USER
-        watched_imdb, ratings_imdb, _ = _fetch_trakt_user_lists(pub_user, pub_headers)
+        watched_imdb, ratings_imdb, _ = _fetch_trakt_user_lists(pub_user, pub_headers, movie_events)
         return watched_imdb, ratings_imdb
     except Exception as e:
         print(f"Avviso sync Trakt utente: {e}")
         return set(), {}
 
 
-def merge_trakt_state(db_data, watched_imdb, ratings_imdb):
+def merge_trakt_state(db_data, watched_imdb, ratings_imdb, movie_events=None):
     """Trakt può restituire solo i titoli recenti, anche con HTTP 200 e una sola pagina.
     Un ID assente non è una cancellazione. Un nuovo voto esplicito sostituisce il precedente.
     """
@@ -1803,6 +1817,11 @@ def merge_trakt_state(db_data, watched_imdb, ratings_imdb):
         print(f"  ⚠️ Trakt parziale o non disponibile: conservati {missing_watched} visti e {missing_votes} voti assenti dalla risposta")
     watched = saved | incoming
     ratings = {**ratings, **votes}
+    # Una visione importata in ritardo può precedere la stima: non è un pronostico.
+    forecasts = db_data.get("prewatch_imdb", {})
+    for tt, event_at in (movie_events or {}).items():
+        if tt in forecasts and event_at <= forecasts[tt]["at"]:
+            del forecasts[tt]
     db_data["watched_imdb"] = sorted(watched)
     db_data["ratings_imdb"] = ratings
     return watched, ratings, complete
@@ -1835,7 +1854,9 @@ def infer_item_metadata_for_ui(item):
                     if nd:
                         directors.add(nd)
 
-        if "meglio e peggio" in vt_low or "meglio e il peggio" in vt_low:
+        if r.get("external_rec_url") or not vt:
+            continue
+        if "meglio e peggio" in vt_low or "meglio e il peggio" in vt_low or "migliori film" in vt_low:
             rubriche.add("🏆 Meglio dell'Anno")
         elif "classici" in vt_low:
             rubriche.add("🏛️ I Classici")
@@ -1849,29 +1870,32 @@ def infer_item_metadata_for_ui(item):
             rubriche.add("🎥 Monografie")
         elif "saghe" in vt_low:
             rubriche.add("🎞️ Le Saghe")
+        elif "cult" in vt_low:
+            rubriche.add("🔥 CULT Live")
         elif "patreon" in vt_low or "minirece" in vt_low:
             rubriche.add("💌 Patreon Minirece")
         elif "consigli" in vt_low:
             rubriche.add("👍 I Consigli del Mese")
-        else:
-            rubriche.add("🎬 Frusciante al Cinema")
 
     return sorted(directors), sorted(rubriche)
 
 
-def generate_html(db_data, watched_imdb, ratings_imdb):
+def generate_html(db_data, watched_imdb, ratings_imdb, standalone=True):
     items_out = []
+    forecasts = db_data.get("prewatch_imdb", {})
     for item_id, item in db_data["items"].items():
         if item.get("category", "movie") not in ("movie", "show"):
             continue
         copy_it = dict(item)
         imdb_key = item.get("imdb_id") or item_id
+        if not item.get("imdb_id"):
+            copy_it["detail_key"] = item_id
         copy_it["watched"] = imdb_key in watched_imdb
         copy_it["my_rating"] = ratings_imdb.get(imdb_key)
         dirs, rubs = infer_item_metadata_for_ui(copy_it)
         copy_it["directors"] = dirs
-        copy_it["rubriche"] = rubs
-        copy_it["rec_count"] = len(copy_it.get("recommendations", []))
+        if rubs:
+            copy_it["rubriche"] = rubs
         creators_list = sorted(
             {
                 r.get("creator", "Federico Frusciante")
@@ -1880,11 +1904,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         )
         copy_it["creators"] = creators_list
         copy_it["creator_count"] = len(creators_list)
-        yr = copy_it.get("year")
-        copy_it["decade"] = f"{(yr // 10) * 10}s" if isinstance(yr, int) and 1910 <= yr <= 2030 else ""
-        # Compatta il payload JSON rimuovendo chiavi vuote o ridondanti per dimezzare il peso di index.html
+        # Il catalogo iniziale contiene solo i dati necessari per filtri e schede.
         copy_it.pop("id", None)
-        copy_it.pop("rubriche", None)
         copy_it.pop("director", None)
         copy_it.pop("watchnow_checked", None)
         copy_it.pop("jw_id", None)
@@ -1896,8 +1917,6 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
             copy_it.pop("cast", None)
         if not copy_it.get("directors"):
             copy_it.pop("directors", None)
-        if not copy_it.get("decade"):
-            copy_it.pop("decade", None)
         if not copy_it.get("ch_flatrate"):
             copy_it.pop("ch_flatrate", None)
         else:
@@ -1957,17 +1976,10 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         sim_idxs = [tt_to_out_idx[t] for t in raw_sims if t in tt_to_out_idx][:10]
         if sim_idxs:
             it_o["sim"] = sim_idxs
-        it_o.pop("creators", None)
         it_o.pop("creator_count", None)
-        it_o.pop("rec_count", None)
-        it_o.pop("decade", None)
         if it_o.get("category") == "movie":
             it_o.pop("category", None)
 
-    cp = db_data.get("last_checkpoint", {})
-    done_vids = len(db_data.get("processed_videos", []))
-    tot_vids = 11330  # 5499 (Frusciante) + 5831 (Alò + Criticoni + Marra + Victorlaszlo88)
-    last_vid_label = f"#{done_vids} / {tot_vids}"
     jw_ref = db_data.get("jw_refreshed_at") or ""
     jw_refreshed_label = f"{jw_ref[8:10]}/{jw_ref[5:7]}/{jw_ref[:4]}" if len(jw_ref) == 10 else ""
 
@@ -1994,6 +2006,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         "MovieLens",
     ]
     cr_idx = {c: idx for idx, c in enumerate(cr_list)}
+    rubric_list = sorted({r for m in items_out for r in m.get("rubriche", [])})
+    rubric_idx = {name: i for i, name in enumerate(rubric_list)}
     genre_list = [
         "Drama", "Comedy", "Thriller", "Crime", "Action", "Romance",
         "Adventure", "Horror", "Mystery", "Sci-Fi", "Biography", "Documentary",
@@ -2021,7 +2035,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         "my_rating": "mr",
         "personal_score": "ps",
         "sim": "sm",
-        "recommendations": "r",
+        "creators": "cr",
+        "rubriche": "ru",
     }
 
     def _shorten_url(u):
@@ -2064,16 +2079,24 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         return packed_r
 
     compact_items = []
+    reviews = {}
     for it_o in items_out:
         c_it = {}
+        key = it_o.get("imdb_id") or it_o["detail_key"]
+        details = {"r": _pack_recs(it_o.pop("recommendations"))}
+        if key in forecasts:
+            details["forecast"] = forecasts[key]
+        reviews[key] = details
         for k, v in it_o.items():
             sk = key_map.get(k, k)
             if k in ("poster_url", "external_url", "apple_url"):
                 c_it[sk] = _shorten_url(v)
             elif k in ("ch_flatrate", "it_flatrate", "no_flatrate"):
                 c_it[sk] = _pack_offers(v)
-            elif k == "recommendations":
-                c_it[sk] = _pack_recs(v)
+            elif k == "creators":
+                c_it[sk] = [cr_idx.get(name, name) for name in v]
+            elif k == "rubriche":
+                c_it[sk] = [rubric_idx[name] for name in v]
             elif k == "genres" and isinstance(v, list):
                 c_it[sk] = [genre_idx.get(x, x) for x in v]
             elif k == "watched" and v is True:
@@ -2082,7 +2105,17 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
                 c_it[sk] = v
         compact_items.append(c_it)
 
-    data_json = json.dumps(compact_items, ensure_ascii=False, separators=(",", ":"))
+    def data_script(name, value):
+        payload = json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+        return f"window.{name}={payload};\n"
+
+    catalog_js = data_script("VAULT_CATALOG", {
+        "updated": jw_refreshed_label, "prefixes": dict(url_pfx),
+        "keys": {short: key for key, short in key_map.items()},
+        "sources": cr_list, "genres": genre_list, "rubrics": rubric_list,
+        "items": compact_items,
+    })
+    reviews_js = data_script("VAULT_REVIEWS", reviews)
 
     html = f"""<!DOCTYPE html>
 <html lang="it">
@@ -2363,58 +2396,6 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
     max-width: 1480px;
     margin: 20px auto 60px;
     padding: 0 28px;
-  }}
-
-  /* Insights / Hall of Fame Drawer */
-  .insights-panel {{
-    display: none;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 18px;
-    margin-bottom: 24px;
-  }}
-  .insights-panel.open {{ display: grid; }}
-  .insight-box {{
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 18px;
-  }}
-  .insight-box h3 {{
-    font-size: 14px;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--muted);
-    margin-bottom: 12px;
-  }}
-  .chip-cloud {{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-  }}
-  .chip {{
-    background: var(--card-alt);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 5px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.15s;
-  }}
-  .chip:hover, .chip.active {{
-    border-color: var(--accent);
-    background: rgba(237, 28, 36, 0.18);
-    color: #ff9ea2;
-  }}
-  .chip-count {{
-    background: rgba(255,255,255,0.1);
-    padding: 1px 6px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
   }}
 
   .grid {{
@@ -3061,6 +3042,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
     }}
   }}
 </style>
+<link rel="stylesheet" href="./cinema.css">
 </head>
 <body>
 
@@ -3074,7 +3056,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
       </div>
     </div>
 
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <div class="title-search">
       <input type="search" id="searchInput" placeholder="🔍 Cerca titolo, attore, anno...">
     </div>
 
@@ -3101,7 +3083,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
       </select>
     </div>
 
-    <div class="filter-group">
+    <div class="filter-group" id="watchGroup">
       <div class="seg-ctrl" id="watchedSeg">
         <button class="seg-btn active" data-w="UNWATCHED" onclick="setWatchedMode('UNWATCHED')">Da Vedere</button>
         <button class="seg-btn" data-w="WATCHED" onclick="setWatchedMode('WATCHED')">✓ Visti</button>
@@ -3113,7 +3095,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         <option value="ALL">Tutti</option>
       </select>
       <button type="button" class="toggle-btn" id="btnShortRuntime" onclick="toggleShortRuntime()" title="Solo film sotto le 2 ore (&lt; 120 min)">⏱️ &lt; 2h</button>
-      <button class="action-btn purple" id="btnRoulette" title="Pesca un film non ancora visto tra i filtri attivi!">🎲 Stasera</button>
+      <button class="action-btn purple" id="btnRoulette" aria-controls="tonight" aria-expanded="false">🎲 Stasera</button>
       <button type="button" class="toggle-btn" id="btnAdvFilters" onclick="toggleAdvDrawer()">⚙️ Filtri</button>
     </div>
   </div>
@@ -3133,7 +3115,7 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
       <button class="cine-chip" data-cr="Mr. Marra" onclick="selectCreatorChip('Mr. Marra')">🟠 Marra</button>
       <button class="cine-chip" data-cr="I Criticoni" onclick="selectCreatorChip('I Criticoni')">🟢 Criticoni</button>
       <button class="action-btn gold" id="btnCreatorMode" style="display:none" onclick="toggleCreatorMatchMode()" title="In Comune (AND) o Unione (OR)">🔗 In Comune (AND)</button>
-      <button class="toggle-btn" id="btnMultiCreator" title="Mostra opere consigliate da più fonti!">🤝 2+ Consenso</button>
+      <button class="toggle-btn" id="btnMultiCreator" title="Conta solo critici distinti, esclusi i due modelli">🤝 2+ Critici</button>
       <select id="creatorFilter" style="display:none"><option value="ALL">Tutti</option></select>
     </div>
 
@@ -3151,8 +3133,8 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
         <option value="ALL">🕰️ Tutte le Epoche</option>
       </select>
       <select id="sortFilter">
-        <option value="PERSONAL">🎯 Ordina: Affinità & Consenso</option>
-        <option value="CONSENSUS">🤝 Ordina: Consenso Fonti</option>
+        <option value="PERSONAL">🎯 Ordina: Per te</option>
+        <option value="CONSENSUS">🤝 Ordina: Consenso critici</option>
         <option value="MY_RATING">⭐ Ordina: Il Mio Voto Trakt</option>
         <option value="YEAR_DESC">📅 Anno (Recenti → Storici)</option>
         <option value="YEAR_ASC">🏛️ Anno (Storici → Recenti)</option>
@@ -3165,12 +3147,45 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
 </header>
 
 <main>
-  <section class="insights-panel" id="insightsPanel" style="display:none!important">
-    <div id="topMentionedCloud"></div>
-    <div id="topDirectorsCloud"></div>
-    <div id="topDecadesCloud"></div>
+  <section class="tonight" id="tonight" aria-labelledby="nightTitle" hidden>
+    <div class="night-head">
+      <div>
+        <p class="night-eyebrow" id="nightCountry"></p>
+        <h1 id="nightTitle">Stasera al Vault</h1>
+      </div>
+      <button class="night-back" id="nightBack" type="button">← Catalogo</button>
+    </div>
+    <div class="night-settings">
+      <fieldset>
+        <legend>Durata massima</legend>
+        <div class="night-options">
+          <label><input type="radio" name="minutes" value="90"><span>90 min</span></label>
+          <label><input type="radio" name="minutes" value="120"><span>120 min</span></label>
+          <label><input type="radio" name="minutes" value="150"><span>150 min</span></label>
+          <label><input type="radio" name="minutes" value="0" checked><span>Libera</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Atmosfera <small>in base ai generi</small></legend>
+        <div class="night-options">
+          <label><input type="radio" name="mood" value="light"><span>Leggera</span></label>
+          <label><input type="radio" name="mood" value="thoughtful"><span>Riflessiva</span></label>
+          <label><input type="radio" name="mood" value="strange"><span>Insolita</span></label>
+          <label><input type="radio" name="mood" value="any" checked><span>Sorprendimi</span></label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="night-toolbar">
+      <label class="night-switch"><input id="nightBlind" type="checkbox"> Sala al buio <small>Nascondi titoli e locandine</small></label>
+      <button class="night-roll" type="button" id="nightRoll">Altre tre ↻</button>
+    </div>
+    <div class="night-grid" id="nightGrid"></div>
+    <div class="night-footer">
+      <span id="nightStatus" role="status"></span>
+      <button class="night-back" id="nightRestore" type="button" hidden></button>
+    </div>
   </section>
-
+  <section class="forecast-report" id="forecastReport" aria-label="Precisione dei pronostici" hidden></section>
   <div class="grid" id="moviesGrid"></div>
   <div id="scrollSentinel" style="height:40px;margin-top:20px;"></div>
 </main>
@@ -3210,63 +3225,22 @@ def generate_html(db_data, watched_imdb, ratings_imdb):
   </div>
 </div>
 
+<script src="./catalog.js"></script>
+<script src="./vault.js"></script>
+<script src="./discovery.js"></script>
+<script src="./cinema.js"></script>
 <script>
-const JW_REFRESHED = {json.dumps(jw_refreshed_label)};
-const ITEMS = (() => {{
-  const PFX = {{
-    a: 'https://m.media-amazon.com/images/M/',
-    e: 'https://www.rogerebert.com/reviews/',
-    s: 'https://www.scaruffi.com/',
-    w: 'https://watchnow.trakt.tv/watchnow/',
-    c: 'https://www.criticker.com/?st=movies&h=',
-    l: 'https://movielens.org/movies?q=',
-    n: 'https://www.netflix.com/title/',
-    v: 'https://www.primevideo.com/',
-    d: 'https://www.disneyplus.com/',
-  }};
-  const CRS = ['Federico Frusciante','Roger Ebert','Piero Scaruffi','Victorlaszlo88','Francesco Alò','I Criticoni','Mr. Marra','Criticker','MovieLens'];
-  const GNS = ['Drama','Comedy','Thriller','Crime','Action','Romance','Adventure','Horror','Mystery','Sci-Fi','Biography','Documentary','Animation','Fantasy','History','War','Music','Family','Western','Film-Noir','Sport','Musical'];
-  const KMAP = {{t:'it_title',o:'orig_title',i:'imdb_id',y:'year',g:'category',m:'media_type',c:'cast',p:'poster_url',d:'directors',rt:'runtime',gn:'genres',ch:'ch_flatrate',it:'it_flatrate',no:'no_flatrate',u:'external_url',w:'watched',mr:'my_rating',ps:'personal_score',sm:'sim',r:'recommendations'}};
-  const expU = (u) => (typeof u === 'string' && u.charCodeAt(0) === 94 && PFX[u[1]]) ? PFX[u[1]] + u.slice(2) : u;
-  const expOff = (arr) => arr.map(x => ({{ name: x[0], link: expU(x[1] || '') }}));
-  const expGen = (arr) => arr.map(x => typeof x === 'number' ? GNS[x] : x);
-  const expRec = (arr) => arr.map(x => {{
-    const cr = typeof x[0] === 'number' ? CRS[x[0]] : x[0];
-    if (x[1] === 1) {{
-      const rc = {{ creator: cr, external_rec_url: expU(x[2]) }};
-      if (x[3]) rc.timestamp = x[3];
-      return rc;
-    }}
-    const rc = {{ creator: cr }};
-    if (x[2]) rc.video_id = x[2];
-    if (x[3]) rc.video_title = x[3];
-    if (x[4]) rc.timestamp = x[4];
-    if (x[5]) rc.seconds = x[5];
-    return rc;
-  }});
-  const raw = {data_json};
-  return raw.map(c => {{
-    const o = {{}};
-    for (const k in c) {{
-      const fk = KMAP[k] || k;
-      const v = c[k];
-      if (k === 'p' || k === 'u' || k === 'au') o[fk] = expU(v);
-      else if (k === 'ch' || k === 'it' || k === 'no') o[fk] = expOff(v);
-      else if (k === 'r') o[fk] = expRec(v);
-      else if (k === 'gn') o[fk] = expGen(v);
-      else if (k === 'w') o[fk] = Boolean(v);
-      else o[fk] = v;
-    }}
-    return o;
-  }});
-}})();
+const ITEMS = VaultData.items;
+const JW_REFRESHED = VaultData.updated;
+const TRAKT_HEADERS = {{ 'trakt-api-version': '2', 'trakt-api-key': {json.dumps(DEFAULT_TRAKT_CLIENT_ID)} }};
 let activeCategory = 'movie';
 let onlyChStreaming = false;
 let shortRuntimeOnly = false;
-let minConsensus = 1; // 1 = Tutti, 2 = 2+ Cinefili, 3 = 3+ Cinefili, 4 = 4+ Olimpo
+let minConsensus = 1; // 1 = Tutti, altrimenti minimo di critici distinti
 let selectedCreators = new Set();
 let creatorMatchMode = 'AND';
-let streamCountry = localStorage.getItem('momo_vault_country') || 'CH';
+let streamCountry = 'CH';
+try {{ streamCountry = localStorage.getItem('momo_vault_country') || 'CH'; }} catch (_) {{}}
 let mySubsActive = false;
 let savedSubs = new Set();
 
@@ -3326,7 +3300,6 @@ function formatGenresIt(gArr) {{
 }}
 
 const searchInput = document.getElementById('searchInput');
-const btnInsights = document.getElementById('btnInsights');
 const btnRoulette = document.getElementById('btnRoulette');
 const btnMultiCreator = document.getElementById('btnMultiCreator');
 const btnCreatorMode = document.getElementById('btnCreatorMode');
@@ -3343,7 +3316,6 @@ const watchedFilter = document.getElementById('watchedFilter');
 const sortFilter = document.getElementById('sortFilter');
 const moviesGrid = document.getElementById('moviesGrid');
 const statsPills = document.getElementById('statsPills');
-const insightsPanel = document.getElementById('insightsPanel');
 
 function getActiveFlatrate(m) {{
   if (streamCountry === 'IT') return m.it_flatrate || [];
@@ -3368,30 +3340,16 @@ const directorsMap = {{}};
 const decadesMap = {{}};
 const genresMap = {{}};
 
+function indexSearch(m) {{
+  const translated = (m.genres || []).map(g => GENRE_IT[g] || g).join(' ');
+  m._q = normSearchStr(Discovery.searchText(m, translated));
+}}
+
 ITEMS.forEach((m, idx) => {{
   m._idx = idx;
   const cat = m.category || 'movie';
   m.category = cat;
-  const recs = m.recommendations || [];
-  m.rec_count = recs.length;
-  m.creators = Array.from(new Set(recs.map(r => r.creator || 'Federico Frusciante')));
-  m.creator_count = m.creators.length;
-  const rSet = new Set();
-  recs.forEach(r => {{
-    const vt = (r.video_title || '').toLowerCase();
-    if (!vt) return;
-    if (vt.includes('meglio e peggio') || vt.includes('meglio e il peggio') || vt.includes('migliori film')) rSet.add("🏆 Meglio dell'Anno");
-    else if (vt.includes('classici')) rSet.add('🏛️ I Classici');
-    else if (vt.includes('imperdibili') || vt.includes('perdibili')) rSet.add('💎 Gli Imperdibili');
-    else if (vt.includes('oriente')) rSet.add('🏮 In Oriente');
-    else if (vt.includes('underground')) rSet.add('🕳️ Underground');
-    else if (vt.includes('monografi') || vt.includes('le recensioni di frusciante -')) rSet.add('🎥 Monografie');
-    else if (vt.includes('saghe')) rSet.add('🎞️ Le Saghe');
-    else if (vt.includes('cult')) rSet.add('🔥 CULT Live');
-    else if (vt.includes('consigli')) rSet.add('👍 I Consigli del Mese');
-    else if (vt.includes('patreon') || vt.includes('minirece')) rSet.add('💌 Patreon Minirece');
-  }});
-  m.rubriche = Array.from(rSet);
+  m.rubriche = m.rubriche || [];
   if (typeof m.year === 'number' && m.year >= 1910 && m.year <= 2030) {{
     m.decade = `${{Math.floor(m.year / 10) * 10}}s`;
   }} else {{
@@ -3405,13 +3363,12 @@ ITEMS.forEach((m, idx) => {{
     (m.genres || []).forEach(g => {{ genresMap[g] = (genresMap[g] || 0) + 1; }});
     if (m.decade) decadesMap[m.decade] = (decadesMap[m.decade] || 0) + 1;
   }}
-  const gIt = (m.genres || []).map(g => GENRE_IT[g] || g).join(' ');
-  const recT = recs.map(r => r.video_title || '').join(' ');
-  m._q = normSearchStr(`${{m.it_title}} ${{m.orig_title || ''}} ${{m.year || ''}} ${{m.cast || ''}} ${{(m.directors || []).join(' ')}} ${{(m.genres || []).join(' ')}} ${{gIt}} ${{recT}}`);
+  indexSearch(m);
 }});
+Discovery.prepare(ITEMS);
 
-document.getElementById('tabMovie').textContent = `🎬 Film (${{counts.movie || 0}})`;
-document.getElementById('tabShow').textContent = `📺 Serie TV (${{counts.show || 0}})`;
+document.getElementById('tabMovie').innerHTML = `🎬 Film <span>(${{counts.movie}})</span>`;
+document.getElementById('tabShow').innerHTML = `📺 Serie TV <span>(${{counts.show}})</span>`;
 
 window.toggleAdvDrawer = function() {{
   const dr = document.getElementById('advDrawer');
@@ -3558,6 +3515,10 @@ window.filterProvModalOptions = function() {{
 
 function rebuildCountryUI() {{
   loadSavedSubs();
+  if (mySubsActive) {{
+    onlyChStreaming = false;
+    btnOnlyCh.classList.remove('active');
+  }}
   const flag = getCountryFlag();
   btnOnlyCh.textContent = `⚡ Tutti ${{streamCountry}}`;
   const badge = document.querySelector('.brand-badge');
@@ -3578,7 +3539,7 @@ function rebuildCountryUI() {{
 }}
 window.setStreamCountry = function(c) {{
   streamCountry = c;
-  localStorage.setItem('momo_vault_country', streamCountry);
+  try {{ localStorage.setItem('momo_vault_country', streamCountry); }} catch (_) {{}}
   rebuildCountryUI();
   updateGeoBanner();
   render();
@@ -3654,6 +3615,7 @@ window.toggleCreatorMatchMode = function() {{
   render();
 }};
 window.setWatchedMode = function(w) {{
+  if (w !== 'UNWATCHED') Tonight.setOpen(false);
   watchedFilter.value = w;
   document.querySelectorAll('#watchedSeg .seg-btn').forEach(btn => {{
     btn.classList.toggle('active', btn.dataset.w === w);
@@ -3691,39 +3653,9 @@ Object.keys(decadesMap).sort().forEach(dec => {{
   decadeFilter.appendChild(opt);
 }});
 
-function buildInsightsClouds() {{
-  const catItems = ITEMS.filter(m => (m.category || 'movie') === activeCategory);
-  // Top Mentioned
-  const topM = [...catItems].sort((a,b) => (b.rec_count || 0) - (a.rec_count || 0)).slice(0, 18);
-  document.getElementById('topMentionedCloud').innerHTML = topM.map(m =>
-    `<span class="chip" onclick="filterBySearch('${{m.it_title.replace(/'/g, "\\'")}}')">
-      ${{m.it_title}} <span class="chip-count">🔥 ${{m.rec_count}}x</span>
-    </span>`
-  ).join('');
-
-  // Top Directors
-  const topD = Object.entries(directorsMap).sort((a,b) => b[1] - a[1]).slice(0, 20);
-  document.getElementById('topDirectorsCloud').innerHTML = topD.map(([d, cnt]) =>
-    `<span class="chip ${{directorFilter.value === d ? 'active' : ''}}" onclick="selectDirector('${{d.replace(/'/g, "\\'")}}')">
-      🎬 ${{d}} <span class="chip-count">${{cnt}}</span>
-    </span>`
-  ).join('');
-
-  // Decades & Rubriche
-  const decChips = Object.keys(decadesMap).sort().map(dec =>
-    `<span class="chip ${{decadeFilter.value === dec ? 'active' : ''}}" onclick="selectDecade('${{dec}}')">
-      🕰️ ${{dec}} <span class="chip-count">${{decadesMap[dec]}}</span>
-    </span>`
-  ).join('');
-  document.getElementById('topDecadesCloud').innerHTML = decChips;
-}}
-
 function syncConsensusBtnUI() {{
   btnMultiCreator.classList.toggle('active', minConsensus >= 2);
-  if (minConsensus === 1) btnMultiCreator.textContent = '🤝 2+ Consenso';
-  else if (minConsensus === 2) btnMultiCreator.textContent = '🤝 2+ Cinefili';
-  else if (minConsensus === 3) btnMultiCreator.textContent = '🔥 3+ Cinefili';
-  else btnMultiCreator.textContent = '👑 4+ Olimpo';
+  btnMultiCreator.textContent = `🤝 ${{Math.max(2, minConsensus)}}+ Critici`;
 }}
 window.resetConsensus = function() {{
   minConsensus = 1;
@@ -3748,9 +3680,9 @@ window.resetAllFilters = function() {{
   rubricaFilter.value = 'ALL';
   directorFilter.value = 'ALL';
   decadeFilter.value = 'ALL';
+  sortFilter.value = 'PERSONAL';
+  Tonight.resetFilters();
   setWatchedMode('UNWATCHED');
-  buildInsightsClouds();
-  render();
 }};
 
 let roulettePick = null;
@@ -3769,15 +3701,16 @@ function renderActiveFiltersBar() {{
     advBtn.classList.toggle('active', Boolean(drOpen || advN > 0));
   }}
   const bar = document.getElementById('activeFiltersBar');
+  bar.classList.toggle('quick-only', !roulettePick && !searchInput.value.trim() && !shortRuntimeOnly && !countAdvActive());
   const tags = [];
   if (roulettePick) {{
     tags.push(`<span class="active-tag" onclick="clearRoulettePick()">🎲 Pescato a sorte: "${{roulettePick.it_title}}" ✕</span>`);
   }}
   if (searchInput.value.trim()) {{
-    tags.push(`<span class="active-tag" onclick="searchInput.value=''; render();">🔍 "${{searchInput.value.trim()}}" ✕</span>`);
+    tags.push(`<span class="active-tag" onclick="searchInput.value=''; render();">🔍 "${{escapeHtmlStr(searchInput.value.trim())}}" ✕</span>`);
   }}
   if (minConsensus >= 2) {{
-    tags.push(`<span class="active-tag" onclick="resetConsensus()">🤝 Consenso ${{minConsensus}}+ Cinefili ✕</span>`);
+    tags.push(`<span class="active-tag" onclick="resetConsensus()">🤝 ${{minConsensus}}+ Critici ✕</span>`);
   }}
   selectedCreators.forEach(c => {{
     tags.push(`<span class="active-tag" onclick="removeCreatorChip('${{c.replace(/'/g, "\\'")}}')">🎙️ ${{c}} ✕</span>`);
@@ -3815,28 +3748,23 @@ function renderActiveFiltersBar() {{
     bar.innerHTML = '';
   }}
 }}
-window.filterBySearch = function(title) {{
-  searchInput.value = (searchInput.value === title) ? '' : title;
-  render();
-}};
 window.selectDirector = function(dir) {{
   directorFilter.value = (directorFilter.value === dir) ? 'ALL' : dir;
-  buildInsightsClouds();
   render();
 }};
 window.selectDecade = function(dec) {{
   decadeFilter.value = (decadeFilter.value === dec) ? 'ALL' : dec;
-  buildInsightsClouds();
   render();
 }};
 
-if (btnInsights) {{
-  btnInsights.addEventListener('click', () => {{
-    insightsPanel.classList.toggle('open');
-  }});
-}}
-
 btnRoulette.addEventListener('click', () => {{
+  if (activeCategory === 'movie') {{
+    Tonight.setOpen(!Tonight.active);
+    setWatchedMode('UNWATCHED');
+    if (Tonight.active) document.getElementById('nightBack').focus({{preventScroll: true}});
+    window.scrollTo(0, 0);
+    return;
+  }}
   const prevPick = roulettePick;
   roulettePick = null;
   let pool = getFilteredItems().filter(m => !m.watched);
@@ -3855,16 +3783,16 @@ document.querySelectorAll('.tab-btn').forEach(btn => {{
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     activeCategory = btn.dataset.cat;
+    Tonight.setOpen(false);
     const isVideo = activeCategory === 'movie' || activeCategory === 'show';
     document.getElementById('streamingGroup').style.display = isVideo ? '' : 'none';
     document.getElementById('watchedSeg').style.display = isVideo ? '' : 'none';
     const srBtn = document.getElementById('btnShortRuntime');
-    if (srBtn) srBtn.style.display = activeCategory === 'movie' ? '' : 'none';
+    if (srBtn) srBtn.hidden = activeCategory !== 'movie';
     if (genreFilter) genreFilter.style.display = isVideo ? '' : 'none';
     directorFilter.style.display = isVideo ? '' : 'none';
     rubricaFilter.style.display = isVideo ? '' : 'none';
     decadeFilter.style.display = isVideo ? '' : 'none';
-    buildInsightsClouds();
     render();
   }});
 }});
@@ -3875,10 +3803,7 @@ btnMultiCreator.addEventListener('click', () => {{
   render();
 }});
 btnCountry.addEventListener('click', () => {{
-  streamCountry = (streamCountry === 'CH') ? 'IT' : 'CH';
-  localStorage.setItem('momo_vault_country', streamCountry);
-  rebuildCountryUI();
-  render();
+  cycleStreamCountry();
 }});
 btnOnlyCh.addEventListener('click', () => {{
   onlyChStreaming = !onlyChStreaming;
@@ -3894,8 +3819,8 @@ creatorFilter.addEventListener('change', render);
 providerFilter.addEventListener('change', render);
 if (genreFilter) genreFilter.addEventListener('change', render);
 rubricaFilter.addEventListener('change', render);
-directorFilter.addEventListener('change', () => {{ buildInsightsClouds(); render(); }});
-decadeFilter.addEventListener('change', () => {{ buildInsightsClouds(); render(); }});
+directorFilter.addEventListener('change', render);
+decadeFilter.addEventListener('change', render);
 watchedFilter.addEventListener('change', render);
 sortFilter.addEventListener('change', render);
 
@@ -3913,7 +3838,7 @@ function getFilteredItems() {{
   const catItems = ITEMS.filter(m => (m.category || 'movie') === activeCategory);
   const selArr = Array.from(selectedCreators);
   const filtered = catItems.filter(m => {{
-    if (minConsensus >= 2 && (m.creator_count || 1) < minConsensus) return false;
+    if (minConsensus >= 2 && m.critic_count < minConsensus) return false;
     if (selArr.length > 0) {{
       const mCrs = m.creators || [];
       if (creatorMatchMode === 'AND') {{
@@ -3941,13 +3866,16 @@ function getFilteredItems() {{
     return true;
   }});
 
+  if (Tonight.active) return filtered;
+  if (sortMode === 'PERSONAL' && activeCategory === 'movie' && wMode === 'UNWATCHED') {{
+    return Discovery.rank(filtered);
+  }}
   filtered.sort((a, b) => {{
     if (sortMode === 'PERSONAL') {{
-      const sa = (a.personal_score || 0) + (a.creator_count || 1) * 14;
-      const sb = (b.personal_score || 0) + (b.creator_count || 1) * 14;
-      return sb - sa || (b.year || 0) - (a.year || 0);
+      const measured = wMode === 'WATCHED' ? Number(!!b.hasForecast) - Number(!!a.hasForecast) : 0;
+      return measured || (b.personal_score || 0) - (a.personal_score || 0) || b.critic_count - a.critic_count;
     }}
-    if (sortMode === 'CONSENSUS') return (b.creator_count || 1) - (a.creator_count || 1) || (b.year || 0) - (a.year || 0);
+    if (sortMode === 'CONSENSUS') return b.critic_count - a.critic_count || (b.year || 0) - (a.year || 0);
     if (sortMode === 'YEAR_DESC') return (b.year || 0) - (a.year || 0);
     if (sortMode === 'YEAR_ASC') return (a.year || 9999) - (b.year || 9999);
     if (sortMode === 'MY_RATING') return (b.my_rating || 0) - (a.my_rating || 0) || (b.personal_score || 0) - (a.personal_score || 0);
@@ -4009,10 +3937,10 @@ function renderCardHtml(m) {{
             ? r.external_rec_url
             : `https://youtu.be/${{r.video_id}}?t=${{r.seconds || 0}}s`;
           const isAlgo = (cr === 'Criticker' || cr === 'MovieLens');
-          const showTs = r.timestamp && r.timestamp !== '00:00' && (isAlgo || (cr !== 'Piero Scaruffi' && cr !== 'Roger Ebert' && !String(r.timestamp).startsWith('★')));
-          const tsBadge = showTs ? ` <span style="opacity:0.9">${{r.timestamp}}</span>` : '';
-          const tipTitle = isAlgo ? `Predizione personale ${{cr}}: ${{r.timestamp || ''}}` : ((cr === 'Piero Scaruffi' || cr === 'Roger Ebert') ? `Consigliato da ${{cr}}` : (r.video_title || ''));
-          return `<a class="${{pillClass}}" href="${{href}}" target="_blank" rel="noopener" title="${{tipTitle}}">
+          const showTs = r.timestamp && r.timestamp !== '00:00' && (isAlgo ? !m.forecast : (cr !== 'Piero Scaruffi' && cr !== 'Roger Ebert' && !String(r.timestamp).startsWith('★')));
+          const tsBadge = showTs ? ` <span style="opacity:0.9">${{isAlgo ? 'oggi ' : ''}}${{r.timestamp}}</span>` : '';
+          const tipTitle = isAlgo ? `Stima attuale di ${{cr}}, ricalcolata con i tuoi voti` : ((cr === 'Piero Scaruffi' || cr === 'Roger Ebert') ? `Consigliato da ${{cr}}` : (r.video_title || ''));
+          return `<a class="${{pillClass}}" href="${{href}}" target="_blank" rel="noopener" title="${{escapeHtmlStr(tipTitle)}}">
             ${{icon}} ${{shortCr}}${{tsBadge}}
           </a>`;
         }}
@@ -4041,7 +3969,7 @@ function renderCardHtml(m) {{
       }}).join('');
     }}
 
-    const extLabel = 'Apri su Trakt ↗';
+    const extLabel = isWatched && !m.my_rating ? 'Vota su Trakt ↗' : 'Apri su Trakt ↗';
     const extUrl = m.external_url || (m.imdb_id ? `https://app.trakt.tv/${{(m.category === 'show' || m.media_type === 'show') ? 'shows' : 'movies'}}/${{m.imdb_id}}` : '');
     const hasSims = isWatched && Array.isArray(m.sim) && m.sim.length > 0;
     const clickCardAttr = hasSims
@@ -4061,6 +3989,7 @@ function renderCardHtml(m) {{
           <div class="movie-sub">${{subLine}}</div>
           ${{dirBadges ? `<div>${{dirBadges}}</div>` : ''}}
           ${{m.cast ? `<div class="movie-sub">${{m.cast}}</div>` : ''}}
+          ${{isWatched ? Forecasts.card(m) : ''}}
           ${{recButtons ? `<div class="rec-list">${{recButtons}}</div>` : ''}}
           <div class="card-links" style="${{!recButtons ? 'margin-top:auto;' : ''}}">
             ${{!isWatched ? `<span class="sim-link-btn" onclick="openBlindModal(${{m._idx}})">📖 Trama</span>` : ''}}
@@ -4086,11 +4015,22 @@ function render(keepRoulette = false) {{
     btnRoulette.textContent = '🎲 Stasera';
   }}
   renderActiveFiltersBar();
+  const mode = watchedFilter.value;
+  const details = mode !== 'UNWATCHED' ? VaultData.loadWatched(indexSearch, render) : null;
   const isVideo = activeCategory === 'movie' || activeCategory === 'show';
   const catItems = ITEMS.filter(m => (m.category || 'movie') === activeCategory);
   const fullFiltered = getFilteredItems();
-  currentFiltered = roulettePick ? [roulettePick] : fullFiltered;
+  currentFiltered = Tonight.active ? [] : roulettePick ? [roulettePick] : fullFiltered;
   renderedCount = 0;
+  moviesGrid.hidden = Tonight.active;
+  document.getElementById('scrollSentinel').hidden = Tonight.active;
+  statsPills.hidden = Tonight.active;
+  Forecasts.report(activeCategory === 'movie' && mode === 'WATCHED' ? fullFiltered : null, details);
+  if (Tonight.active) {{
+    moviesGrid.replaceChildren();
+    Tonight.update(fullFiltered, streamCountry, mySubsActive ? savedSubs : new Set());
+    return;
+  }}
 
   if (isVideo) {{
     const flag = getCountryFlag();
@@ -4321,7 +4261,6 @@ document.addEventListener('keydown', (e) => {{
   }}
 }});
 
-buildInsightsClouds();
 render();
 
 // Live Client-Side Trakt Sync (0 secondi di attesa: legge tutte le pagine del profilo pubblico momo-gabr all'apertura della pagina!)
@@ -4352,21 +4291,34 @@ async function syncLiveTraktFromBrowser() {{
     ]);
     const liveWatched = new Set();
     const liveRatings = {{}};
-    wMov.forEach(x => {{ const id = x.movie?.ids?.imdb; if (id) liveWatched.add(id); }});
+    const firstEvents = new Map();
+    function recordMovie(id, stamp) {{
+      if (!id) return;
+      liveWatched.add(id);
+      const at = Date.parse(stamp);
+      if (Number.isFinite(at)) firstEvents.set(id, Math.min(firstEvents.get(id) ?? Infinity, at));
+    }}
+    wMov.forEach(x => recordMovie(x.movie?.ids?.imdb, x.last_watched_at));
     wShow.forEach(x => {{
       const id = x.show?.ids?.imdb;
       const aired = x.show?.aired_episodes || 0;
       const plays = x.plays || 0;
       if (id && aired > 0 && plays >= aired) liveWatched.add(id);
     }});
-    rMov.forEach(x => {{ const id = x.movie?.ids?.imdb; if (id) {{ liveWatched.add(id); liveRatings[id] = x.rating; }} }});
+    rMov.forEach(x => {{ const id = x.movie?.ids?.imdb; if (id) {{ recordMovie(id, x.rated_at); liveRatings[id] = x.rating; }} }});
     rShow.forEach(x => {{ const id = x.show?.ids?.imdb; if (id) {{ liveRatings[id] = x.rating; }} }});
     // Il profilo pubblico può mostrare solo gli ultimi 25 film: integra lo storico della pagina.
     let changed = false;
     ITEMS.forEach(m => {{
       if (!m.imdb_id) return;
+      const at = firstEvents.get(m.imdb_id);
+      if (at < (m.firstEvent ?? Infinity)) {{
+        m.firstEvent = at;
+        if (m.forecast && at <= m.forecast.at * 1000) changed = true;
+      }}
       if (liveWatched.has(m.imdb_id) && !m.watched) {{
         m.watched = true;
+        indexSearch(m);
         changed = true;
       }}
       const rt = liveRatings[m.imdb_id];
@@ -4375,16 +4327,24 @@ async function syncLiveTraktFromBrowser() {{
         changed = true;
       }}
     }});
-    if (changed) render();
+    if (changed) {{ Discovery.prepare(ITEMS); render(); }}
   }} catch (err) {{
     console.warn('Live Trakt sync skip:', err);
   }}
 }}
 syncLiveTraktFromBrowser();
-if ('serviceWorker' in navigator) {{
+let lastLiveCheck = Date.now();
+document.addEventListener('visibilitychange', () => {{
+  if (!document.hidden && Date.now() - lastLiveCheck > 60000) {{
+    lastLiveCheck = Date.now();
+    syncLiveTraktFromBrowser();
+  }}
+}});
+if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {{
+  const alreadyControlled = Boolean(navigator.serviceWorker.controller);
   let swRefreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {{
-    if (!swRefreshing) {{
+    if (alreadyControlled && !swRefreshing) {{
       swRefreshing = true;
       window.location.reload();
     }}
@@ -4408,11 +4368,20 @@ fetch('https://get.geojs.io/v1/ip/country.json', {{ cache: 'no-store' }})
 </body>
 </html>
 """
-    with open(HTML_PATH, "w", encoding="utf-8") as f:
-        f.write(html)
-    docs_index = os.path.join(BASE_DIR, "docs", "index.html")
-    if os.path.isdir(os.path.join(BASE_DIR, "docs")):
-        with open(docs_index, "w", encoding="utf-8") as f:
+    docs_dir = os.path.join(BASE_DIR, "docs")
+    for name, content in (("catalog.js", catalog_js), ("reviews.js", reviews_js), ("index.html", html)):
+        with open(os.path.join(docs_dir, name), "w", encoding="utf-8") as f:
+            f.write(content)
+
+    if standalone:
+        # Una sola copia HTML trasportabile, apribile anche con file://.
+        with open(os.path.join(docs_dir, "cinema.css"), encoding="utf-8") as f:
+            html = html.replace('<link rel="stylesheet" href="./cinema.css">', f"<style>{f.read()}</style>")
+        for name in ("vault.js", "discovery.js", "cinema.js"):
+            with open(os.path.join(docs_dir, name), encoding="utf-8") as f:
+                html = html.replace(f'<script src="./{name}"></script>', f"<script>{f.read()}</script>")
+        html = html.replace('<script src="./catalog.js"></script>', f"<script>{catalog_js}{reviews_js}</script>")
+        with open(HTML_PATH, "w", encoding="utf-8") as f:
             f.write(html)
 
 
@@ -4767,6 +4736,11 @@ def save_db(db_data):
         db_data["items"] = normalize_and_deduplicate_items(db_data["items"], set(db_data.get("watched_imdb", [])))
         enrich_directors_via_wikidata_sparql(db_data["items"])
         canonicalize_all_directors(db_data["items"])
+    write_db(db_data)
+
+
+def write_db(db_data):
+    """Scrittura atomica, utilizzabile anche per la build offline senza arricchimenti."""
     tmp = DB_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(db_data, f, ensure_ascii=False, indent=2)
@@ -4782,7 +4756,8 @@ def main():
     headers = get_trakt_headers()
     print("1/4 Recupero catalogo piattaforme streaming Svizzera (CH) e tuo profilo Trakt...")
     ch_sources_map = fetch_ch_sources_map(headers)
-    watched_imdb, ratings_imdb = fetch_user_trakt_state(headers)
+    movie_events = {}
+    watched_imdb, ratings_imdb = fetch_user_trakt_state(headers, movie_events)
 
     db_data = {"items": {}, "processed_videos": [], "last_checkpoint": {}}
     if os.path.exists(DB_PATH):
@@ -4794,7 +4769,7 @@ def main():
         except Exception:
             pass
 
-    watched_imdb, ratings_imdb, _ = merge_trakt_state(db_data, watched_imdb, ratings_imdb)
+    watched_imdb, ratings_imdb, _ = merge_trakt_state(db_data, watched_imdb, ratings_imdb, movie_events)
 
     processed_set = set(db_data.get("processed_videos", []))
     existing_by_raw = {}

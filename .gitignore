@@ -4,3 +4,4 @@ trakt_token.json
 __pycache__/
 .DS_Store
 youtube_meta_cache.json
+cine_dashboard.html
