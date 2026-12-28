@@ -1,10 +1,9 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-28` · 📚 **Opere nel Vault:** `10.533` · 👁️ **Visti Trakt:** `354` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
+> 🔄 **Ultimo refresh:** `2026-12-28` · 📚 **Opere nel Vault:** `10.532` · 👁️ **Visti Trakt:** `354` · ⏱️ **Sync:** `1x / giorno`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
-| `2026-12-27` | 🟠 **Mr. Marra** | [You Can See Everything (2026)](https://app.trakt.tv/movies/tt45368240) | — | [▶️ recensione “YOU CAN SEE EVERYTHING” di N. Fielder e “CHIARA”](https://youtu.be/uLxkkk9i9gY?t=0s) |
 | `2026-12-26` | 🩵 **Francesco Alò** | [Jumanji: Open World (2026)](https://app.trakt.tv/movies/tt26735127) | — | [▶️ "Jumanji: Open World" di Jake Kasdan - recensione](https://youtu.be/exU_0leqiQ0?t=0s) |
 | `2026-12-24` | 🩵 **Francesco Alò** | [Werwulf (2026)](https://app.trakt.tv/movies/tt35514120) | — | [▶️ "Werwulf" di Robert Eggers - recensione](https://youtu.be/fS66_yFX8BQ?t=0s) |
 | `2026-12-24` | 🔵 **Victorlaszlo88** | [Le nuove disavventure di Cliff Booth (2026)](https://app.trakt.tv/movies/tt36408401) | [Netflix](https://www.netflix.com/title/82054606) | [▶️ MovieBlog- 1130: Recensione Le Nuove Disavventure di Cliff Booth](https://youtu.be/n1Xu0_qol2c?t=0s) |
@@ -99,16 +98,13 @@
 | `2026-11-11` | 🟢 **I Criticoni** | [Wild Horse Nine (2026)](https://app.trakt.tv/movies/tt15799564) | — | [▶️ Day 0.5: “Wild Horse Nine” di Martin MCDONAGH · Criticoni a Venezia 83](https://youtu.be/FF-crr9xZfo?t=0s) |
 | `2026-11-11` | 🔵 **Victorlaszlo88** | [Wild Horse Nine (2026)](https://app.trakt.tv/movies/tt15799564) | — | [▶️ MovieBlog- 1118: Recensione Wild Horse Nine](https://youtu.be/xD7_zXsFpEE?t=0s) |
 | `2026-11-11` | 🟡 **Roger Ebert** | [Wild Horse Nine (2026)](https://app.trakt.tv/movies/tt15799564) | — | [🔗 Recensione RogerEbert.com](https://www.rogerebert.com/reviews/wild-horse-nine-martin-mcdonagh-sam-rockwell-john-malkovich-film-review-2026) |
-| `2026-11-11` | 🟢 **I Criticoni** | [Wild Horse Nine (2026)](https://app.trakt.tv/movies/tt15799564) | — | [▶️ Day 2: “15/18” di Cédric Kahn + “Wild Horse Nine” di Martin McDonagh · Criticoni a Venezia 83](https://youtu.be/rBnutLGdFgk?t=0s) |
 | `2026-11-11` | 🩵 **Francesco Alò** | [Backrooms (2026)](https://app.trakt.tv/movies/tt26657236) | — | [▶️ "Backrooms" di Kane Parsons - recensione](https://youtu.be/LdPlVyOv_vk?t=0s) |
 | `2026-11-11` | 🟢 **I Criticoni** | [Backrooms (2026)](https://app.trakt.tv/movies/tt26657236) | — | [▶️ CRITICONI su “BACKROOMS” · Criticoni Talk #40](https://youtu.be/XknN4DBkxIo?t=0s) |
 | `2026-11-11` | 🟡 **Roger Ebert** | [Backrooms (2026)](https://app.trakt.tv/movies/tt26657236) | — | [🔗 Recensione RogerEbert.com](https://www.rogerebert.com/reviews/backrooms-chiwetel-ejiofor-renate-reinsve-a24-film-review-2026) |
 | `2026-11-11` | 🟠 **Mr. Marra** | [Backrooms (2026)](https://app.trakt.tv/movies/tt26657236) | — | [▶️ Ho Visto “BACKROOMS”…](https://youtu.be/L2AtAvUQAgE?t=0s) |
-| `2026-11-11` | 🔵 **Victorlaszlo88** | [Backrooms (2026)](https://app.trakt.tv/movies/tt26657236) | — | [▶️ Backrooms: Domande al regista Kane Parsons!](https://youtu.be/NbYfrw2OlMc?t=0s) |
 | `2026-11-11` | 🩵 **Francesco Alò** | [Oceania (2026)](https://app.trakt.tv/movies/tt27419466) | [Disney+](https://www.disneyplus.com/browse/entity-46bee9e1-869a-4a04-a145-de2c28552866) | [▶️ "Oceania" di Thomas Kail - recensione](https://youtu.be/urtd2rwNXHE?t=0s) |
 | `2026-11-11` | 🔵 **Victorlaszlo88** | [Oceania (2026)](https://app.trakt.tv/movies/tt27419466) | [Disney+](https://www.disneyplus.com/browse/entity-46bee9e1-869a-4a04-a145-de2c28552866) | [▶️ FlashVic- 48: Recensione Oceania](https://youtu.be/aRp6t900i3Y?t=0s) |
 | `2026-11-11` | 🟡 **Roger Ebert** | [Oceania (2026)](https://app.trakt.tv/movies/tt27419466) | [Disney+](https://www.disneyplus.com/browse/entity-46bee9e1-869a-4a04-a145-de2c28552866) | [🔗 Recensione RogerEbert.com](https://www.rogerebert.com/reviews/moana-dwayne-johnson-disney-remake-film-review-2026) |
-| `2026-11-11` | 🔵 **Victorlaszlo88** | [Oceania (2026)](https://app.trakt.tv/movies/tt27419466) | [Disney+](https://www.disneyplus.com/browse/entity-46bee9e1-869a-4a04-a145-de2c28552866) | [▶️ La parrucca di The Rock in "Oceania"](https://youtu.be/HqaRpptrdVc?t=0s) |
 | `2026-11-11` | 🔵 **Victorlaszlo88** | [Oceania (2026)](https://app.trakt.tv/movies/tt27419466) | [Disney+](https://www.disneyplus.com/browse/entity-46bee9e1-869a-4a04-a145-de2c28552866) | [▶️ MovieBlog- 1101: Recensione Oceania](https://youtu.be/SuUFS46FJTo?t=0s) |
 | `2026-11-11` | 🩵 **Francesco Alò** | [Il diavolo veste Prada 2 (2026)](https://app.trakt.tv/movies/tt33612209) | [Disney+](https://www.disneyplus.com/browse/entity-34bc6b99-813f-4d5d-bbe7-f3099b45879b) | [▶️ "Il diavolo veste Prada 2" di David Frankel - recensione](https://youtu.be/f3_1iK7_d2Q?t=0s) |
 | `2026-11-11` | 🔵 **Victorlaszlo88** | [Il diavolo veste Prada 2 (2026)](https://app.trakt.tv/movies/tt33612209) | [Disney+](https://www.disneyplus.com/browse/entity-34bc6b99-813f-4d5d-bbe7-f3099b45879b) | [▶️ MovieBlog- 1080: Recensione Il Diavolo Veste Prada 2](https://youtu.be/SW3pIfU-brA?t=0s) |

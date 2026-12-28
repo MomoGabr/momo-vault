@@ -2,11 +2,10 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
-import sys
-import time
 
 import requests
 import cine_dashboard as cd
+import video_verdict as vv
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -76,137 +75,166 @@ def build_or_load_multi_creator_index():
     return all_vids
 
 
+TITLE_NOISE = re.compile(
+    r"\s*(?:"
+    r"\((?:[^)]*(?:spoiler|home video|cinema|netflix|prime|disney|paramount|sky|mubi|apple|al cinema|tuttora|diretta\s+oscar)[^)]*)\)"
+    r"|\[[^\]]*\]"
+    r"|#\S+"
+    r"|\b(?:ft\.?|feat\.?|by)\s+.*$"
+    r"|\+\s*partecipazione.*$"
+    r"|[:\-–]?\s*\(?\s*(?:no|con|senza)\s+spoiler\s*\)?"
+    r"|:\s*\(?spoiler\)?\s*$"
+    r")",
+    re.I,
+)
+QUOTE_RE = re.compile(r'["“«]([^"“”»]{2,65})["”»]')
+CULT_PREFIX = re.compile(r"^\s*(?:movieblog\s+)?(?:cine(?:ma)?\s*)?cult(?:\s+con\s+[^:]+)?\s*[:\-–]\s*", re.I)
+NOT_TITLES = {"no spoiler", "spoiler", "con spoiler", "recensione", "cult", "film", "trailer", "criticoni"}
+
+
+def clean_creator_title(raw):
+    t = (raw or "").strip()
+    for _ in range(3):
+        t2 = TITLE_NOISE.sub("", t).strip(" -–—:|\"“”….")
+        if t2 == t:
+            break
+        t = t2
+    t = re.sub(r"\s*\((?:19|20)\d{2}\)\s*$", "", t)
+    t = re.sub(r"(\w)-\s+(?=\w)", r"\1: ", t)
+    return re.sub(r"\s{2,}", " ", t).strip()
+
+
+def _valid_title(t, max_len=65):
+    low = (t or "").lower().strip()
+    return (
+        2 <= len(low) <= max_len
+        and low not in NOT_TITLES
+        and "#" not in low
+        and not low.startswith(("con ", "recensione "))
+        and not re.search(r"criticoni|frusciante|monologo|moccia", low)
+    )
+
+
+def _split_director(text, strict=True):
+    """'Titolo di Nome Cognome' -> (Titolo, regista). Solo se il regista ha l'aspetto di un nome proprio."""
+    pat = (
+        r"^(.+?)\s+di\s+((?:[A-ZÀ-Ú][\w'.À-ú\-]*\.?\s+){1,3}[A-ZÀ-Ú][\w'À-ú\-]+)$"
+        if strict
+        else r"^(.+?)\s+di\s+([A-ZÀ-Ú][\w'.À-ú\-]+(?:\s+[A-ZÀ-Ú][\w'.À-ú\-]+){0,3})$"
+    )
+    m = re.match(pat, text)
+    if not m:
+        return text, ""
+    director = cd.normalize_director_name(m.group(2))
+    return (m.group(1).strip(" -–—\"“”"), director) if director else (text, "")
+
+
 def extract_single_movie_from_creator_title(creator, title):
     """
     Riconosce i formati di recensione singola di ciascun creator:
     - Francesco Alò: '"Titolo" di Regista - recensione'
     - I Criticoni: 'CRITICONI su “Titolo” di Regista' / 'Cine-Deathmatch su “Titolo”'
-    - Mr. Marra: 'Ho Visto “Titolo”' / 'RECENSIONE “Titolo”'
-    - Victorlaszlo88: 'MovieBlog- 1118: Recensione Titolo' / 'FlashVic- 48: Recensione Titolo'
+    - Mr. Marra: 'Ho Visto “Titolo”' / 'RECENSIONE “Titolo”' / '“Titolo” di Regista'
+    - Victorlaszlo88: 'MovieBlog- 1118: Recensione Titolo' / 'VENEZIA 82: Titolo di Regista'
+    - Rubriche CULT: 'CULT: “Titolo” con ...' / 'CULT CON DARIO...: TITOLO- Parte 2'
+    Restituisce (None, "") se il titolo del video non indica una singola opera recensita.
     """
-    t_strip = title.strip()
+    t_strip = re.sub(r"\s+", " ", title).strip()
+    t_no_noise = TITLE_NOISE.sub("", t_strip)
     t_low = t_strip.lower()
-    is_explicit_review = any(
-        k in t_low for k in ("recension", "movieblog", "flashvic", "criticoni su", "deathmatch", "ho visto")
+    t_check_low = t_no_noise.lower()
+    is_explicit_review = bool(
+        re.search(
+            r"recension|movieblog|flashvic|brevic|superflash|vicseries|criticoni su|deathmatch|ho visto|abbiamo visto|\bcult\b"
+            r"|^(?:venezia|cannes|berlino|roma|torino)\s*(?:punk|\d{2,4})?\s*:",
+            t_low,
+        )
     )
 
-    if any(
-        bad in t_low
-        for bad in (
-            "peggiori",
-            "pegigo",
-            "flop",
-            "box office",
-            "oscar",
-            "classifica",
-            "attesi",
-            "pesce d'aprile",
-            "schifati",
-        )
+    if re.search(
+        r"peggior|pegigo|\bflop\b|box office|\boscar\b|classifica|\battesi\b|pesce d'aprile|schifat|book review"
+        r"|top\s*(?:ten|10|5|3)\b|worst|road to|dal peggiore|vs\.?\s|\bversus\b|\bnasce\b"
+        r"|\btrilogia\b|\bsaga\b|\b\d+\s*&\s*\d+\b",
+        t_check_low,
     ):
         return None, ""
+    if re.search(r"\b\d+\s*(?:film|serie)\b|\bconsiglio\s+\d|\b\d\s*x\s*\d{2}\b|\d+x\d+|stagione|season|episodi?\b", t_low):
+        return None, ""
 
-    # Escludi trailer reaction, news, rumor, anticipazioni e domande clickbait quando NON sono recensioni esplicite
     if not is_explicit_review:
-        if t_strip.endswith("?") or any(
-            news_w in t_low
-            for news_w in (
-                "trailer",
-                "teaser",
-                "reaction",
-                "dettagli",
-                "sull'uscita",
-                "data di uscita",
-                "annunciat",
-                "casting",
-                "riprese",
-                "rinviat",
-                "boicott",
-                "rumor",
-                "leak",
-                "la clip",
-                "clip con",
-                "poster",
-                "spiegat",
-                "polemica",
-                "variante",
-                "vero doom",
-                "cosa vedremo",
-                "che sta succedendo",
-                "ma che è",
-                "ma che e'",
-            )
+        if t_strip.endswith("?") or re.search(
+            r"trailer|teaser|reaction|dettagli|sull'uscita|data di uscita|annunciat|casting|riprese|rinviat|boicott"
+            r"|rumor|leak|la clip|clip con|poster|spiegat|polemica|variante|vero doom|cosa vedremo|che sta succedendo"
+            r"|ma che (?:è|e')|ricorda|intervista",
+            t_low,
         ):
             return None, ""
 
-    # 1. Titolo tra virgolette ("..." o “...” o «...»)
-    m_q = re.search(r'["“«]([^"”»]{2,65})["”»]', t_strip)
-    if m_q and (
-        creator in ("Francesco Alò", "I Criticoni")
-        or is_explicit_review
-    ):
-        movie_title = m_q.group(1).strip()
+    # 1. Rubriche CULT: il film è dopo il prefisso, tra virgolette o fino a "- Parte N"
+    if CULT_PREFIX.match(t_strip):
+        rest = re.sub(r"^recensione\s+", "", CULT_PREFIX.sub("", t_strip), flags=re.I)
+        m_q = QUOTE_RE.search(rest)
+        cand = m_q.group(1) if m_q else re.split(r"\s+(?:con|e\.\.\.)\s+|\s*[-–]\s*parte\s*\d|\s*\(", rest, flags=re.I)[0]
+        cand = clean_creator_title(cand)
+        if "..." in rest and not m_q:
+            return None, ""
+        return (cand.title() if cand.isupper() else cand, "") if _valid_title(cand) else (None, "")
+
+    # 2. Titolo tra virgolette ("..." o “...” o «...»): una sola opera
+    quoted = QUOTE_RE.findall(t_strip)
+    if quoted and (creator in ("Francesco Alò", "I Criticoni", "Mr. Marra") or is_explicit_review):
+        if len(quoted) > 1:
+            return None, ""
+        movie_title = clean_creator_title(quoted[0])
         m_dir = re.search(r'["”»]\s+di\s+([^-|\n(]+)', t_strip, re.I)
         director = cd.normalize_director_name(m_dir.group(1)) if m_dir else ""
-        if movie_title.lower() not in ("no spoiler", "spoiler", "con spoiler", "recensione"):
+        if _valid_title(movie_title):
             return movie_title, director
 
-    # 2. Formato Mr. Marra / generico con pipe: "<Titolo> [di Regista] | RECENSIONE [No Spoiler]"
+    # 3. Formato con pipe: "<Titolo> [di Regista] | RECENSIONE [No Spoiler]"
     m_pipe = re.match(r"^\s*([^|]+?)\s*\|\s*recensione\b", t_strip, re.I)
     if m_pipe:
         left = m_pipe.group(1).strip(" -–—\"“”")
         left = re.split(r"\s*:\s*|\s+è\s+un\s+", left, flags=re.I)[0].strip()
-        m_d = re.search(r"^(.+?)\s+di\s+([A-ZÀ-Úa-zà-ú\.\-\s]{3,30})$", left)
-        if m_d:
-            left = m_d.group(1).strip(" -–—\"“”")
-            dir_h = cd.normalize_director_name(m_d.group(2))
-        else:
-            dir_h = ""
-        if 2 <= len(left) <= 60 and left.lower() not in ("no spoiler", "spoiler", "recensione"):
+        left, dir_h = _split_director(left, strict=False)
+        left = clean_creator_title(left)
+        if _valid_title(left, 60):
             return left, dir_h
 
-    # 3. Victorlaszlo88 / generico: "MovieBlog - NNN: Recensione <Titolo>" / "FlashVic - NN: Recensione <Titolo>"
+    # 4. Victorlaszlo88 / generico: "MovieBlog - NNN: Recensione <Titolo>", "MovieBlog 547- Recensione <Titolo>"
     m_rec = re.search(
-        r"(?:(?:movieblog|flashvic)\s*[-–:]?\s*\d*\s*[:\-]?\s*)?(?:recensione|viconsiglio|vi\s+consiglio)\s*(?:no\s+spoiler\s*|con\s+spoiler\s*)?[:\-]?\s*([^|\n(]+)",
+        r"(?:^|[:\-–]\s*|\b(?:movieblog|flashvic|brevic|superflash|vicseries)\b[^:\-–]*[:\-–]\s*)(?:recensione|viconsiglio|vi\s+consiglio)\s+(?!di\s|sociologica|del\s)([^|\n]+)",
         t_strip,
         re.I,
     )
     if m_rec:
-        cand = m_rec.group(1).strip(" -–—\"“”")
-        cand = re.sub(
-            r"\s*(?:\b(?:no\s+spoiler|con\s+spoiler|spoiler)\b).*$",
-            "",
-            cand,
-            flags=re.I,
-        ).strip(" -–—\"“”")
-        m_d = re.search(r"^(.+?)\s+di\s+([A-ZÀ-Ú][a-zà-ú\.\-]+\s+[A-ZÀ-Ú][A-ZÀ-Úa-zà-ú\.\-\s]{2,25})$", cand)
-        if m_d:
-            cand = m_d.group(1).strip(" -–—\"“”")
-            dir_h = cd.normalize_director_name(m_d.group(2))
-        else:
-            dir_h = ""
-        if (
-            2 <= len(cand) <= 65
-            and cand.lower() not in ("no spoiler", "spoiler", "con spoiler", "recensione")
-        ):
-            return cand, dir_h
+        # Nessuna separazione del regista: "La Fine di Oak Street" è un titolo intero.
+        cand = re.split(r"\s+-\s+(?:ft|feat|con)\b|\s+\((?!\d{4}\))", m_rec.group(1), flags=re.I)[0]
+        cand = re.split(r"\s+con\s+(?=[A-ZÀ-Ú][a-zà-ú])", cand)[0]
+        cand = clean_creator_title(cand)
+        if _valid_title(cand):
+            return cand, ""
 
-    # 4. Formato "<Titolo Film>: <Commento>" SOLO se contiene indicatori espliciti di consiglio/cult
-    if (
-        ":" in t_strip
-        and not t_low.startswith(("movieblog", "flashvic", "criticoni", "live", "speciale", "oscar", "venezia", "cannes"))
-        and any(pos_k in t_low for pos_k in ("capolavoro", "imperdibile", "cult", "recuperare", "consigliat"))
-    ):
-        left = t_strip.split(":", 1)[0].strip(" -–—\"“”")
-        m_dir = re.search(r"\bdi\s+([A-ZÀ-Ú][a-zà-ú\.\-]+\s+[A-ZÀ-Ú][A-ZÀ-Úa-zà-ú\.\-\s]{2,25})", t_strip)
-        dir_h = cd.normalize_director_name(m_dir.group(1)) if m_dir else ""
-        if 2 <= len(left) <= 48 and left.lower() not in ("no spoiler", "spoiler", "recensione", "trailer"):
-            return left, dir_h
+    # 4b. Episodi numerati MovieBlog senza la parola "Recensione" (es. "MovieBlog- 319: Chi Ha Incastrato Roger Rabbit?")
+    m_mb_num = re.match(r"^\s*movieblog\s*[-–]?\s*\d+\s*[:\-–]\s*([^|\n]+)$", t_strip, re.I)
+    if m_mb_num:
+        cand = re.split(r"\s+-\s+(?:ft|feat|con)\b|\s+\((?!\d{4}\))", m_mb_num.group(1), flags=re.I)[0]
+        cand = clean_creator_title(cand)
+        if _valid_title(cand):
+            return cand, ""
+
+    # 5. Festival di Victorlaszlo88: "VENEZIA 82: Titolo di Regista"
+    m_fest = re.match(r"^(?:venezia|cannes|berlino|roma|torino)\s*(?:punk|\d{2,4})?\s*:\s*(.+)$", t_strip, re.I)
+    if m_fest:
+        cand, dir_h = _split_director(m_fest.group(1).strip(), strict=True)
+        cand = clean_creator_title(cand)
+        if dir_h and _valid_title(cand):
+            return cand, dir_h
 
     return None, ""
 
 
-def process_creator_video(v_entry):
+def process_creator_video(v_entry, judge_fn=vv.judge):
     vid = v_entry["video_id"]
     creator = v_entry["creator"]
     meta = cd.get_video_metadata(vid)
@@ -216,61 +244,59 @@ def process_creator_video(v_entry):
     title = meta["title"]
     t_low = title.lower()
     if any(w in t_low for w in ("peggiori film", "il peggio", "flop dell")):
+        meta["verdict_record"] = {
+            "at": vv.now_iso(),
+            "creator": creator,
+            "video_title": title,
+            "verdict": "negative",
+            "status": "rejected_negative_list",
+            "reason": "lista peggiori/flop",
+        }
         return vid, creator, meta, []
 
     desc = meta["description"]
-    ref_yr = meta.get("inferred_year")
+    explicit_title_yr = meta.get("inferred_year")
     max_yr = meta.get("max_video_year", 2026)
 
-    comment_text = ""
-    if meta.get("comment_token"):
-        try:
-            rc = requests.post(
-                "https://www.youtube.com/youtubei/v1/next?prettyPrint=false",
-                json={"continuation": meta["comment_token"], "context": CTX},
-                headers={"User-Agent": "Mozilla/5.0"},
-                timeout=12,
-            )
-            if rc.status_code == 200:
-                comments = [
-                    json.loads(f'"{c}"')
-                    for c in re.findall(
-                        r'"content":\{"content":"((?:\\.|[^"\\])*)"', rc.text
-                    )
-                ]
-                comment_text = " ".join(comments)
-        except Exception:
-            pass
-
-    # 1. Se il titolo del video è una Recensione Singola (Alò / Criticoni / Marra / Victorlaszlo MovieBlog),
-    # usa PRIMA il parlato vero del creator (YouTubeTranscriptApi, seconda metà del video + descrizione)
-    # e usa i commenti solo come fallback se i sottotitoli non sono disponibili!
+    # 1. Recensione singola: giudizio affidato a video_verdict (mai ai commenti dei fan!)
     single_title, dir_hint = extract_single_movie_from_creator_title(creator, title)
     if single_title:
-        if (meta.get("length_seconds") or 999) <= 110:
+        rec_v = judge_fn(vid, title, creator)
+        rec_meta = {
+            **rec_v,
+            "creator": creator,
+            "video_title": title,
+            "extracted_title": single_title,
+        }
+        if rec_v.get("verdict") is None:
+            rec_meta["status"] = "pending"
+            meta["verdict_record"] = rec_meta
+            meta["verdict_pending"] = True
             return vid, creator, meta, []
-        verdict_ok = None
-        try:
-            from youtube_transcript_api import YouTubeTranscriptApi
-            tr = YouTubeTranscriptApi().fetch(vid, languages=["it", "en"])
-            full_t = " ".join(s.text for s in tr)
-            # Valuta soprattutto il verdetto finale (ultimo 45% del parlato) + la descrizione
-            end_t = full_t[int(len(full_t) * 0.55) :] + " " + desc
-            score_tr, _, neg_tr = cd.score_frusciante_verdict(end_t)
-            verdict_ok = (score_tr > 0) or (score_tr == 0 and len(neg_tr) == 0)
-        except Exception:
-            verdict_ok = None
 
-        if verdict_ok is False:
+        if not vv.is_recommended(rec_v):
+            v_lbl = rec_v.get("verdict") or "other"
+            rec_meta["status"] = f"rejected_{v_lbl}"
+            meta["verdict_record"] = rec_meta
             return vid, creator, meta, []
-        if verdict_ok is None:
-            if comment_text:
-                score, _, neg_c = cd.score_frusciante_verdict(desc + " " + comment_text)
-                if score < 0 or len(neg_c) >= 2:
-                    return vid, creator, meta, []
-            else:
-                return vid, creator, meta, []
 
+        work_yr = explicit_title_yr or vv.year_hint(rec_v)
+        pub_yr = vv.published_year(rec_v)
+        upper_yr = max([y for y in (pub_yr, work_yr) if isinstance(y, int)] or [max_yr])
+        is_cult = bool(CULT_PREFIX.match(title)) or (isinstance(work_yr, int) and work_yr <= 2000)
+        cat = (
+            "show"
+            if (
+                rec_v.get("kind") == "show"
+                or re.search(r"\bvicseries\b|\bminiserie\b|\bserie\s+animata\b", t_low)
+            )
+            else "movie"
+        )
+        final_dir = dir_hint or cd.normalize_director_name(rec_v.get("director") or "")
+        orig_hint = (rec_v.get("original_title") or "").strip()
+
+        rec_meta["status"] = "recommended"
+        meta["verdict_record"] = rec_meta
         return (
             vid,
             creator,
@@ -278,18 +304,20 @@ def process_creator_video(v_entry):
             [
                 {
                     "raw_title": single_title,
-                    "category": "movie",
+                    "orig_title": orig_hint,
+                    "category": cat,
+                    "strict_category": True,
                     "timestamp": "00:00",
                     "seconds": 0,
-                    "inferred_year": ref_yr,
-                    "max_video_year": max_yr,
-                    "is_classic": False,
-                    "director_hint": dir_hint,
+                    "inferred_year": work_yr,
+                    "max_video_year": upper_yr,
+                    "is_classic": is_cult,
+                    "director_hint": final_dir,
                 }
             ],
         )
 
-    # 2. Altrimenti, solo se il video è un Listone / Classifica / Migliori Film / Consigli, estrai i film coi timestamp!
+    # 2. Listoni / Classifiche positive coi timestamp in descrizione
     is_list_video = (
         any(
             w in t_low
@@ -335,7 +363,6 @@ def process_creator_video(v_entry):
             cleaned,
             flags=re.I,
         )
-        # Se nella riga c'è un titolo tra virgolette (es. '1’ consiglio Frusciante: “Zombeavers”'), estrai quello!
         m_quoted = re.search(r'["“«]([^"”»]{2,55})["”»]', cleaned)
         if m_quoted:
             cleaned = m_quoted.group(1).strip()
@@ -372,7 +399,7 @@ def process_creator_video(v_entry):
                 "category": "movie",
                 "timestamp": ts,
                 "seconds": cd.timestamp_to_seconds(ts),
-                "inferred_year": ref_yr,
+                "inferred_year": explicit_title_yr,
                 "max_video_year": max_yr,
                 "is_classic": False,
                 "director_hint": "",
@@ -389,21 +416,32 @@ def norm_key_title(s):
     return re.sub(r"[^a-z0-9]+", "", s)
 
 
-def find_matching_movie_key(items_dict, raw_title, target_year=None, dir_hint=""):
+def find_matching_movie_key(
+    items_dict,
+    raw_title,
+    target_year=None,
+    dir_hint="",
+    category=None,
+    orig_title="",
+    is_classic=False,
+):
     """
-    Cerca un film già presente nel Vault verificando che, in caso di omonimi
-    (es. 'Superman' 1978 vs 2025, 'Nosferatu' 1922 vs 2024, 'Alien' 1979 vs 2024),
-    l'anno o il regista siano compatibili col video del creator!
+    Cerca un'opera già presente nel Vault verificando tipo (film/serie), anno e regista
+    per non agganciare mai omonimi sbagliati (es. serie 'Invincible' vs film 2001).
     """
-    tl = raw_title.lower().strip()
-    ntl = norm_key_title(raw_title)
+    allowed_cats = (category,) if category in ("movie", "show") else ("movie", "show")
+    raw_set = {x.lower().strip() for x in (raw_title, orig_title) if x and x.strip()}
+    norm_set = {norm_key_title(x) for x in (raw_title, orig_title) if norm_key_title(x)}
+    if not raw_set:
+        return None
+
     candidates = []
     for k, it in items_dict.items():
-        if it.get("category") not in ("movie", "show"):
+        if it.get("category") not in allowed_cats:
             continue
         it_t = (it.get("it_title") or "").lower().strip()
         or_t = (it.get("orig_title") or "").lower().strip()
-        if tl in (it_t, or_t) or (ntl and ntl in (norm_key_title(it_t), norm_key_title(or_t))):
+        if (raw_set & {it_t, or_t}) or (norm_set & ({norm_key_title(it_t), norm_key_title(or_t)} - {""})):
             candidates.append((k, it))
 
     if not candidates:
@@ -425,25 +463,65 @@ def find_matching_movie_key(items_dict, raw_title, target_year=None, dir_hint=""
         ]
         if near:
             return near[0][0]
-        # Se ci sono solo classici lontani dall'anno target (es. 1978 vs 2025), NON agganciare al classico!
         if any(
             isinstance(it.get("year"), int) and abs(it["year"] - target_year) > 5
             for _, it in candidates
         ):
             return None
 
-    # Preferisci il candidato più recente se non è specificato altro
+    if is_classic:
+        classic_cands = [
+            (k, it)
+            for k, it in candidates
+            if isinstance(it.get("year"), int) and it["year"] <= 2005
+        ]
+        if classic_cands:
+            classic_cands.sort(key=lambda x: x[1].get("year") or 0)
+            return classic_cands[0][0]
+        if any(isinstance(it.get("year"), int) and it["year"] > 2010 for _, it in candidates):
+            return None
+
+    # Se ci sono più omonimi di epoche lontane e non abbiamo né anno né regista, non indovinare alla cieca
+    known_years = [it["year"] for _, it in candidates if isinstance(it.get("year"), int)]
+    if len(known_years) >= 2 and (max(known_years) - min(known_years)) > 4:
+        return None
+
     candidates.sort(key=lambda x: x[1].get("year") or 0, reverse=True)
     return candidates[0][0]
 
 
+def record_verdict_outcome(verdicts_map, processed_set, vid, meta):
+    """Salva il verdetto/motivo dello scarto in db_data['video_verdicts'] e gestisce i tentativi in sospeso."""
+    vrec = (meta or {}).get("verdict_record")
+    if not vrec:
+        processed_set.add(vid)
+        return False
+    prev = verdicts_map.get(vid) or {}
+    if meta.get("verdict_pending"):
+        attempts = int(prev.get("attempts") or 0) + 1
+        gave_up = attempts >= vv.MAX_ATTEMPTS
+        verdicts_map[vid] = {
+            **vrec,
+            "attempts": attempts,
+            "status": "gave_up" if gave_up else "pending",
+        }
+        if gave_up:
+            processed_set.add(vid)
+        return False
+    verdicts_map[vid] = {**vrec, "attempts": int(prev.get("attempts") or 0) + 1}
+    processed_set.add(vid)
+    return True
+
+
 def main():
     headers = cd.get_trakt_headers()
-    db_data = json.load(open(cd.DB_PATH, encoding="utf-8"))
+    with open(cd.DB_PATH, encoding="utf-8") as f:
+        db_data = json.load(f)
     watched_imdb = set(db_data.get("watched_imdb", []))
     ratings_imdb = db_data.get("ratings_imdb", {})
 
     processed_set = set(db_data.get("processed_videos", []))
+    verdicts_map = db_data.setdefault("video_verdicts", {})
     all_multi = build_or_load_multi_creator_index()
     total_multi = len(all_multi)
 
@@ -457,20 +535,10 @@ def main():
         f"In coda: {len(pending)} video."
     )
 
-    by_it = {
-        it["it_title"].lower().strip(): k
-        for k, it in db_data["items"].items()
-        if it.get("category") == "movie" and it.get("it_title")
-    }
-    by_orig = {
-        it["orig_title"].lower().strip(): k
-        for k, it in db_data["items"].items()
-        if it.get("category") == "movie" and it.get("orig_title")
-    }
     by_imdb = {
         it["imdb_id"]: k
         for k, it in db_data["items"].items()
-        if it.get("category") == "movie" and it.get("imdb_id")
+        if it.get("category") in ("movie", "show") and it.get("imdb_id")
     }
 
     batch_size = 25
@@ -479,29 +547,26 @@ def main():
         f_idx = batch[0][0]
         l_idx = batch[-1][0]
         cr_name = batch[0][1]["creator"]
-        print(
-            f"\n--- [{cr_name}] Video #{f_idx}..#{l_idx} / {total_multi} ---"
-        )
+        print(f"\n--- [{cr_name}] Video #{f_idx}..#{l_idx} / {total_multi} ---")
         with ThreadPoolExecutor(max_workers=4) as pool:
-            results = list(pool.map(lambda x: process_creator_video(x[1]), batch))
+            results = list(pool.map(process_creator_video, [x[1] for x in batch]))
 
         new_to_enrich = []
         for vid, creator, meta, items in results:
             if not meta:
                 continue
-            processed_set.add(vid)
+            if not record_verdict_outcome(verdicts_map, processed_set, vid, meta):
+                continue
             for raw in items:
                 explicit_yr = raw.get("inferred_year")
-                match_yr = explicit_yr or (
-                    raw.get("max_video_year")
-                    if len(items) == 1
-                    else None
-                )
                 k = find_matching_movie_key(
                     db_data["items"],
                     raw["raw_title"],
-                    target_year=match_yr,
+                    target_year=explicit_yr,
                     dir_hint=raw.get("director_hint", ""),
+                    category=raw.get("category"),
+                    orig_title=raw.get("orig_title", ""),
+                    is_classic=raw.get("is_classic", False),
                 )
                 rec = {
                     "creator": creator,
@@ -513,13 +578,15 @@ def main():
                 }
                 if k and k in db_data["items"]:
                     db_data["items"][k]["recommendations"].append(rec)
+                    if vid in verdicts_map:
+                        verdicts_map[vid]["status"] = "accepted"
+                        verdicts_map[vid]["imdb_id"] = db_data["items"][k].get("imdb_id")
                 else:
-                    # NON forzare inferred_year=2026 su enrich_movie se il video non ha un anno esplicito!
                     raw["inferred_year"] = explicit_yr
                     new_to_enrich.append((raw, rec))
 
         if new_to_enrich:
-            print(f"    + Arricchisco {len(new_to_enrich)} film consigliati da {cr_name}...")
+            print(f"    + Arricchisco {len(new_to_enrich)} opere consigliate da {cr_name}...")
             with ThreadPoolExecutor(max_workers=8) as pool:
                 enriched = list(
                     pool.map(
@@ -532,14 +599,20 @@ def main():
                 )
             for info, rec in enriched:
                 tt = info.get("imdb_id")
-                if tt and tt in by_imdb and by_imdb[tt] in db_data["items"]:
+                vid_r = rec["video_id"]
+                if not tt:
+                    if vid_r in verdicts_map:
+                        verdicts_map[vid_r]["status"] = "not_found"
+                    continue
+                if tt in by_imdb and by_imdb[tt] in db_data["items"]:
                     db_data["items"][by_imdb[tt]]["recommendations"].append(rec)
                 else:
                     info["recommendations"] = [rec]
                     db_data["items"][info["id"]] = info
-                    if tt:
-                        by_imdb[tt] = info["id"]
-                    by_it[info["it_title"].lower().strip()] = info["id"]
+                    by_imdb[tt] = info["id"]
+                if vid_r in verdicts_map:
+                    verdicts_map[vid_r]["status"] = "accepted"
+                    verdicts_map[vid_r]["imdb_id"] = tt
 
         db_data["processed_videos"] = list(processed_set)
         cd.save_db(db_data)

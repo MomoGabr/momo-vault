@@ -905,25 +905,38 @@ WIKI_HEADERS = {
 
 
 def resolve_imdb_via_wikipedia_wikidata(
-    it_title, director_hint="", is_classic=False, max_video_year=2026, ref_year=None
+    it_title,
+    director_hint="",
+    is_classic=False,
+    max_video_year=2026,
+    ref_year=None,
+    category="movie",
 ):
     """
     Usa Wikipedia Italia + English Wikipedia + Wikidata (proprietà P345 = IMDb ID) per trovare
-    l'IMDb ID esatto del film, verificando titolo, regista e compatibilità dell'anno!
+    l'IMDb ID esatto dell'opera, verificando titolo, eventuale sottotitolo, regista e anno!
     """
     clean_title = re.sub(r"\s*\(\d{4}\)\s*", "", it_title).strip()
     clean_title = re.sub(r"\s*[-–—]?\s*\(\s*\)\s*$", "", clean_title).strip()
     first_part = re.split(r"\s*[-–—:]\s*", clean_title)[0].strip()
     ct_alnum = re.sub(r"\W+", "", clean_title.lower())
     fp_alnum = re.sub(r"\W+", "", first_part.lower())
+    has_subtitle = bool(fp_alnum and fp_alnum != ct_alnum and len(first_part) >= 2)
+    ct_words = {w for w in re.findall(r"[a-zà-ú0-9]{3,}", clean_title.lower())}
 
+    media_it = "serie televisiva" if category == "show" else "film"
+    media_en = "television series" if category == "show" else "film"
     year_str = str(ref_year) if ref_year else ""
     queries = [
-        ("it", f'intitle:"{clean_title}" {director_hint} {year_str} film'.strip()),
-        ("it", f'intitle:"{clean_title}" {director_hint} film'.strip()),
-        ("it", f'intitle:"{first_part}" {director_hint} film'.strip()),
-        ("en", f'intitle:"{first_part}" {director_hint} film'.strip()),
+        ("it", f'intitle:"{clean_title}" {director_hint} {year_str} {media_it}'.strip()),
+        ("it", f'intitle:"{clean_title}" {director_hint} {media_it}'.strip()),
     ]
+    if has_subtitle:
+        queries.append(("it", f"{clean_title} {director_hint} {year_str} {media_it}".strip()))
+        queries.append(("en", f'intitle:"{clean_title}" {director_hint} {media_en}'.strip()))
+    else:
+        queries.append(("en", f'intitle:"{clean_title}" {director_hint} {media_en}'.strip()))
+
     seen_q = set()
     for lang, q in queries:
         if (lang, q) in seen_q:
@@ -968,12 +981,34 @@ def resolve_imdb_via_wikipedia_wikidata(
                     continue
                 pt_base = re.sub(r"\s*\(.*?\)", "", pt).strip()
                 pt_alnum = re.sub(r"\W+", "", pt_base)
-                # Accetta match esatto sul titolo o sul prefisso prima del sottotitolo/regista
-                if (
-                    pt_alnum not in (ct_alnum, fp_alnum)
-                    and not pt_base.startswith(first_part.lower() + " -")
-                    and not pt_base.startswith(first_part.lower() + " di ")
-                ):
+                matched = False
+                if pt_alnum == ct_alnum:
+                    matched = True
+                elif has_subtitle:
+                    # Non accettare mai il solo capostipite senza sottotitolo (es. "Shrek" per "Shrek: E vissero...")
+                    pt_words = {w for w in re.findall(r"[a-zà-ú0-9]{3,}", pt_base)}
+                    common = ct_words & pt_words
+                    if (
+                        pt_alnum != fp_alnum
+                        and pt_base.startswith(first_part.lower())
+                        and len(common) >= 2
+                        and len(common) / max(1, len(ct_words)) >= 0.75
+                    ):
+                        matched = True
+                else:
+                    if pt_base.startswith(clean_title.lower() + " di "):
+                        matched = True
+                    elif (
+                        ref_year
+                        and m_py
+                        and abs(int(m_py.group(1)) - ref_year) <= 1
+                        and (
+                            pt_base.startswith(clean_title.lower() + " -")
+                            or pt_base.startswith(clean_title.lower() + ":")
+                        )
+                    ):
+                        matched = True
+                if not matched:
                     continue
                 q_item = p.get("pageprops", {}).get("wikibase_item")
                 if q_item:
@@ -1012,82 +1047,127 @@ def resolve_imdb_via_wikipedia_wikidata(
 
 def enrich_movie(item, headers, ch_sources_map, check_ch=True):
     title = item["raw_title"]
+    orig_hint = (item.get("orig_title") or "").strip()
+    want_cat = item.get("category") or "movie"
+    strict_cat = bool(item.get("strict_category")) or want_cat == "show"
     is_classic = item.get("is_classic", False)
     ref_year = item.get("inferred_year")
     max_video_year = item.get("max_video_year") or ref_year or 2026
     director_hint = item.get("director_hint", "")
+    min_allowed_year = 1895 if (is_classic or (ref_year and ref_year < 1930)) else 1930
 
     imdb_id = None
-    orig_title = title
+    orig_title = orig_hint or title
     year = ref_year
     poster_url = ""
-    media_type = "movies"
+    media_type = "shows" if want_cat == "show" else "movies"
     cast = ""
 
-    # 1. Prova prima risoluzione esatta tramite Wikipedia IT -> Wikidata P345 (IMDb ID)
-    if True:
+    def _qid_matches_category(qid_val):
+        is_tv_qid = qid_val in ("tvMiniSeries", "tvSeries")
+        if want_cat == "show":
+            return is_tv_qid
+        if strict_cat or is_classic:
+            return not is_tv_qid
+        return True
+
+    # 1. Prova prima risoluzione esatta tramite Wikipedia -> Wikidata P345 (IMDb ID)
+    wiki_imdb = resolve_imdb_via_wikipedia_wikidata(
+        title,
+        director_hint=director_hint,
+        is_classic=is_classic,
+        max_video_year=max_video_year,
+        ref_year=ref_year,
+        category=want_cat,
+    )
+    if not wiki_imdb and orig_hint and orig_hint.lower() != title.lower():
         wiki_imdb = resolve_imdb_via_wikipedia_wikidata(
-            title,
+            orig_hint,
             director_hint=director_hint,
             is_classic=is_classic,
             max_video_year=max_video_year,
             ref_year=ref_year,
+            category=want_cat,
         )
-        if wiki_imdb:
-            try:
-                r_tt = requests.get(
-                    f"https://v3.sg.media-imdb.com/suggestion/x/{wiki_imdb}.json",
-                    headers={"User-Agent": "Mozilla/5.0"},
-                    timeout=8,
+    if wiki_imdb:
+        try:
+            r_tt = requests.get(
+                f"https://v3.sg.media-imdb.com/suggestion/x/{wiki_imdb}.json",
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=8,
+            )
+            if r_tt.status_code == 200:
+                d_list = r_tt.json().get("d", [])
+                best = next((d for d in d_list if d.get("id") == wiki_imdb), None) or next(
+                    (d for d in d_list if str(d.get("id", "")).startswith("tt")), None
                 )
-                if r_tt.status_code == 200:
-                    d_list = r_tt.json().get("d", [])
-                    if d_list:
-                        best = d_list[0]
-                        cand_y = best.get("y")
-                        min_allowed_year = 1895 if (is_classic or (ref_year and ref_year < 1930)) else 1930
-                        year_ok = (not isinstance(cand_y, int)) or (
-                            min_allowed_year <= cand_y <= max_video_year
-                            and (not ref_year or abs(cand_y - ref_year) <= 2)
-                        )
-                        if year_ok:
-                            imdb_id = wiki_imdb
-                            orig_title = best.get("l") or title
-                            year = cand_y or year
-                            cast = best.get("s") or ""
-                            img = best.get("i", {}).get("imageUrl", "")
-                            if img:
-                                poster_url = re.sub(
-                                    r"\._V1_.*\.jpg$", "._V1_UX400_.jpg", img
-                                )
-                            media_type = (
-                                "shows"
-                                if best.get("qid") in ("tvMiniSeries", "tvSeries")
-                                else "movies"
+                if best:
+                    cand_y = best.get("y")
+                    year_ok = (not isinstance(cand_y, int)) or (
+                        min_allowed_year <= cand_y <= max_video_year
+                        and (not ref_year or abs(cand_y - ref_year) <= 2)
+                    )
+                    if year_ok and _qid_matches_category(best.get("qid")):
+                        imdb_id = wiki_imdb
+                        orig_title = best.get("l") or orig_title
+                        year = cand_y or year
+                        cast = best.get("s") or ""
+                        img = best.get("i", {}).get("imageUrl", "")
+                        if img:
+                            poster_url = re.sub(
+                                r"\._V1_.*\.jpg$", "._V1_UX400_.jpg", img
                             )
-            except Exception:
-                pass
+                        media_type = (
+                            "shows"
+                            if best.get("qid") in ("tvMiniSeries", "tvSeries")
+                            else "movies"
+                        )
+        except Exception:
+            pass
 
     # 2. Se Wikidata non ha trovato l'ID (o il film è recentissimo e non su Wiki IT), usa IMDb Suggestion
     if not imdb_id:
         search_term = re.sub(r"\bpt\.?\s*(\d+)", r"parte \1", title, flags=re.I)
         search_term = re.sub(r"\s*[-–—]?\s*\(\s*\)\s*$", "", search_term).strip()
-        # Se il titolo ha "Titolo - Sottotitolo", prova sia la prima parte sia la seconda se >20 caratteri
-        terms_to_try = [search_term[:20]]
-        if len(search_term) > 20 and re.search(r"\s*[-–—]\s*", search_term):
+        first_part = re.split(r"\s*[-–—:]\s*", search_term)[0].strip()
+        has_sub = bool(first_part and first_part.lower() != search_term.lower() and len(first_part) >= 2)
+
+        terms_to_try = []
+        if orig_hint:
+            terms_to_try.append(orig_hint[:45])
+            if ref_year:
+                terms_to_try.append(f"{orig_hint[:32]} {ref_year}")
+        terms_to_try.append(search_term[:45])
+        if len(search_term) > 22 and re.search(r"\s*[-–—:]\s*", search_term):
             parts = [
                 p.strip()
-                for p in re.split(r"\s*[-–—]\s*", search_term)
+                for p in re.split(r"\s*[-–—:]\s*", search_term)
                 if len(p.strip()) >= 3
             ]
             if parts:
-                terms_to_try = [parts[0][:20], parts[-1][:20]]
+                if ref_year:
+                    terms_to_try.append(f"{parts[0][:24]} {ref_year}")
+                if len(parts[-1]) >= 5:
+                    terms_to_try.append(parts[-1][:32])
         if ref_year:
-            terms_to_try.append(f"{search_term[:16]} {ref_year}")
-            terms_to_try.append(f"{search_term[:16]} {ref_year - 1}")
-            terms_to_try.append(f"{search_term[:16]} {ref_year - 2}")
+            terms_to_try.append(f"{search_term[:24]} {ref_year}")
+            terms_to_try.append(f"{search_term[:24]} {ref_year - 1}")
+            terms_to_try.append(f"{search_term[:24]} {ref_year - 2}")
         if director_hint:
-            terms_to_try.append(f"{search_term[:15]} {director_hint.split()[-1]}")
+            terms_to_try.append(f"{(orig_hint or search_term)[:24]} {director_hint.split()[-1]}")
+
+        if want_cat == "show":
+            valid_qids = ("tvMiniSeries", "tvSeries")
+        elif is_classic or (strict_cat and want_cat == "movie"):
+            valid_qids = ("movie", "tvMovie", "short")
+        else:
+            valid_qids = ("movie", "tvMovie", "short", "tvMiniSeries", "tvSeries")
+
+        target_alnums = {
+            re.sub(r"\W+", "", x.lower())
+            for x in (title, orig_hint, search_term)
+            if x and re.sub(r"\W+", "", x.lower())
+        }
 
         for st in dict.fromkeys(terms_to_try):
             query = urllib.parse.quote(st.lower().strip())
@@ -1102,11 +1182,6 @@ def enrich_movie(item, headers, ch_sources_map, check_ch=True):
                     timeout=10,
                 )
                 if r.status_code == 200:
-                    valid_qids = (
-                        ("movie", "tvMovie", "short")
-                        if is_classic
-                        else ("movie", "tvMovie", "short", "tvMiniSeries", "tvSeries")
-                    )
                     candidates = [
                         d
                         for d in r.json().get("d", [])
@@ -1136,12 +1211,25 @@ def enrich_movie(item, headers, ch_sources_map, check_ch=True):
                         ] or candidates
 
                     if candidates:
+                        st_alnum = re.sub(r"\W+", "", st.lower())
                         exact_matches = [
                             c
                             for c in candidates
-                            if (c.get("l") or "").strip().lower()
-                            in (title.strip().lower(), st.strip().lower())
+                            if re.sub(r"\W+", "", (c.get("l") or "").lower())
+                            in (target_alnums | ({st_alnum} if st_alnum else set()))
                         ]
+                        if not exact_matches and has_sub:
+                            # Per sequel tipo "Shrek: E vissero...", preferisci titoli che iniziano col franchise ("Shrek Forever After")
+                            fp_low = first_part.lower()
+                            prefix_matches = [
+                                c
+                                for c in candidates
+                                if (c.get("l") or "").strip().lower().startswith(fp_low)
+                                and re.sub(r"\W+", "", (c.get("l") or "").lower()) != re.sub(r"\W+", "", fp_low)
+                            ]
+                            if prefix_matches:
+                                exact_matches = prefix_matches
+
                         pool = exact_matches if exact_matches else candidates
 
                         if ref_year:
@@ -1184,19 +1272,19 @@ def enrich_movie(item, headers, ch_sources_map, check_ch=True):
     # 3. Se ancora non trovato e abbiamo le credenziali Trakt, cerca sul motore TMDB/Trakt
     if not imdb_id and headers:
         try:
-            q_trakt = re.sub(r"\s*[-–—]?\s*\(\s*\)\s*$", "", title).strip()
+            q_trakt = re.sub(r"\s*[-–—]?\s*\(\s*\)\s*$", "", orig_hint or title).strip()
+            tk_kind = "show" if want_cat == "show" else "movie"
             r_tk = requests.get(
-                "https://api.trakt.tv/search/movie",
+                f"https://api.trakt.tv/search/{tk_kind}",
                 params={"query": q_trakt},
                 headers=headers,
                 timeout=10,
             )
             if r_tk.status_code == 200:
-                min_allowed_year = 1895 if (is_classic or (ref_year and ref_year < 1930)) else 1930
                 tk_cands = []
                 q_alnum = re.sub(r"\W+", "", q_trakt.lower())
                 for row in r_tk.json():
-                    mv = row.get("movie") or {}
+                    mv = row.get(tk_kind) or {}
                     tt = (mv.get("ids") or {}).get("imdb")
                     my = mv.get("year")
                     mt = mv.get("title") or ""
@@ -1206,23 +1294,29 @@ def enrich_movie(item, headers, ch_sources_map, check_ch=True):
                         continue
                     if ref_year and isinstance(my, int) and abs(my - ref_year) > 2:
                         continue
-                    if not ref_year and re.sub(r"\W+", "", mt.lower()) != q_alnum:
+                    if not ref_year and re.sub(r"\W+", "", mt.lower()) not in (q_alnum, re.sub(r"\W+", "", title.lower())):
                         continue
                     tk_cands.append((tt, mt or title, my))
                 if tk_cands:
                     imdb_id, orig_title, year = tk_cands[0][0], tk_cands[0][1], tk_cands[0][2] or year
+                    if want_cat == "show":
+                        media_type = "shows"
                     try:
                         r_tt = requests.get(
                             f"https://v3.sg.media-imdb.com/suggestion/x/{imdb_id}.json",
                             headers={"User-Agent": "Mozilla/5.0"},
                             timeout=8,
                         )
-                        if r_tt.status_code == 200 and r_tt.json().get("d"):
-                            b0 = r_tt.json()["d"][0]
-                            cast = b0.get("s") or ""
-                            img = b0.get("i", {}).get("imageUrl", "")
-                            if img:
-                                poster_url = re.sub(r"\._V1_.*\.jpg$", "._V1_UX400_.jpg", img)
+                        if r_tt.status_code == 200:
+                            d_tt = r_tt.json().get("d") or []
+                            b0 = next((d for d in d_tt if d.get("id") == imdb_id), None) or next(
+                                (d for d in d_tt if str(d.get("id", "")).startswith("tt")), None
+                            )
+                            if b0:
+                                cast = b0.get("s") or ""
+                                img = b0.get("i", {}).get("imageUrl", "")
+                                if img:
+                                    poster_url = re.sub(r"\._V1_.*\.jpg$", "._V1_UX400_.jpg", img)
                     except Exception:
                         pass
         except Exception:
