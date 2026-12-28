@@ -34,10 +34,17 @@ jobs:
       - name: Check Trakt history and pre-watch forecasts
         run: python3 -m unittest discover -s tests
 
+      - name: Cache local AI verdict model (Qwen2.5-3B + llama.cpp)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/momo-vault-llm
+          key: momo-vault-llm-b13751-qwen25-3b-v1
+
       - name: Run Daily YouTube + RogerEbert + Scaruffi + Trakt Sync
         env:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
           TRAKT_ACCESS_TOKEN: ${{ secrets.TRAKT_ACCESS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 daily_sync.py
 
       - name: Check discovery rules and generated catalog

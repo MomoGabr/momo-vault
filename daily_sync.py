@@ -18,6 +18,7 @@ import requests
 import cine_dashboard as cd
 import multi_creator_scanner as mcs
 import personal_recommender as pr
+import video_verdict as vv
 
 ALL_CHANNELS = [
     ("Federico Frusciante", "UCeiW1AdgyfDyW5wPLjZqH2Q"),
@@ -265,7 +266,7 @@ def sync_latest_rogerebert_feed(db_data, headers, ch_map, daily_log=None):
         is_tv = "-tv-review-" in link
         cat = "show" if is_tv else "movie"
         m_slug = "shows" if is_tv else "movies"
-        k = mcs.find_matching_movie_key(db_data["items"], title, target_year=yr)
+        k = mcs.find_matching_movie_key(db_data["items"], title, target_year=yr, category=cat)
         if k and k in db_data["items"]:
             existing_eb = [r for r in db_data["items"][k].get("recommendations", []) if r.get("creator") == "Roger Ebert"]
             if existing_eb:
@@ -421,20 +422,130 @@ def sync_latest_scaruffi_cinema(db_data, headers, ch_map, daily_log=None):
     db_data["processed_videos"] = list(processed_set)
 
 
-def process_candidate_video(v_entry):
+def _extract_frusciante_single_subject(meta):
+    title = meta["title"]
+    desc = meta["description"]
+    if "meglio del peggio" in title.lower():
+        return "", "", ""
+    if re.search(r"lista dei (?:dischi|libri) citati\s*:", desc, re.I):
+        return "", "", ""
+
+    director_from_title = ""
+    m_dir = re.search(
+        r"\(\d{4}\)\s*(?:di|-)\s*([^-(\n]+?)(?:\s*-\s*(?:minirece|richiest|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|gennaio)|$)",
+        title,
+        re.I,
+    )
+    if m_dir:
+        director_from_title = cd.normalize_director_name(m_dir.group(1).strip())
+
+    subject_title = ""
+    amazon_url = ""
+    m_desc = re.search(
+        r"Lista dei film citati:\s*\n\s*([^\n►]+)(?:►\s*(https?://\S+))?",
+        desc,
+        re.I,
+    )
+    if m_desc:
+        subject_title = m_desc.group(1).strip(" -•*")
+        subject_title = re.sub(r"\(\s*(?:19\d{2}|20\d{2})\s*\).*$", "", subject_title).strip(" -–—")
+        amazon_url = m_desc.group(2) or ""
+    elif re.search(r"\((?:19\d{2}|20\d{2})\)", title) or re.match(
+        r"^(?:patreon|frusciante al cinema|minirece)\b", title, re.I
+    ):
+        t_clean = re.sub(
+            r"^(?:patreon|frusciante al cinema|minirece[^\:]*)\s*:\s*",
+            "",
+            title,
+            flags=re.I,
+        )
+        t_clean = re.sub(r"\(\d{4}\).*$", "", t_clean)
+        t_clean = re.split(r"\s+di\s+[A-ZÀ-Ú]", t_clean)[0].strip(" -–—\"“”")
+        subject_title = t_clean
+
+    bad_titles = {"le recensioni", "frusciante", "best of", "il meglio"}
+    if not subject_title or len(subject_title) < 2 or any(b in subject_title.lower() for b in bad_titles):
+        return "", "", ""
+    return subject_title, director_from_title, amazon_url
+
+
+def process_candidate_video(v_entry, judge_fn=vv.judge):
     vid = v_entry["video_id"]
     creator = v_entry["creator"]
     if creator == "Federico Frusciante":
         meta = cd.get_video_metadata(vid)
         if not meta:
             return vid, creator, None, []
+        if meta.get("format") == "single_review" and meta.get("category") == "movie":
+            ts_items = cd.extract_timestamped_lines(
+                meta["description"],
+                meta["category"],
+                meta.get("inferred_year"),
+                video_id=vid,
+                is_classic=meta.get("is_classic", False),
+                max_video_year=meta.get("max_video_year", 2026),
+                director_hint=cd.extract_director_hint_from_video_title(meta["title"]),
+            )
+            if len(ts_items) >= 2:
+                return (
+                    vid,
+                    creator,
+                    meta,
+                    [x for x in ts_items if (x.get("category") or "movie") in ("movie", "show")],
+                )
+            subj, dir_h, amz_url = _extract_frusciante_single_subject(meta)
+            if not subj:
+                return vid, creator, meta, []
+            rec_v = judge_fn(vid, meta["title"], creator)
+            rec_meta = {
+                **rec_v,
+                "creator": creator,
+                "video_title": meta["title"],
+                "extracted_title": subj,
+            }
+            if rec_v.get("verdict") is None:
+                rec_meta["status"] = "pending"
+                meta["verdict_record"] = rec_meta
+                meta["verdict_pending"] = True
+                return vid, creator, meta, []
+            if not vv.is_recommended(rec_v):
+                rec_meta["status"] = f"rejected_{rec_v.get('verdict') or 'other'}"
+                meta["verdict_record"] = rec_meta
+                return vid, creator, meta, []
+
+            work_yr = meta.get("inferred_year") or vv.year_hint(rec_v)
+            pub_yr = vv.published_year(rec_v)
+            upper_yr = max([y for y in (pub_yr, work_yr) if isinstance(y, int)] or [meta.get("max_video_year", 2026)])
+            cat = "show" if rec_v.get("kind") == "show" else "movie"
+            rec_meta["status"] = "recommended"
+            meta["verdict_record"] = rec_meta
+            return (
+                vid,
+                creator,
+                meta,
+                [
+                    {
+                        "raw_title": subj,
+                        "orig_title": (rec_v.get("original_title") or "").strip(),
+                        "category": cat,
+                        "strict_category": True,
+                        "timestamp": "00:00",
+                        "seconds": 0,
+                        "inferred_year": work_yr,
+                        "max_video_year": upper_yr,
+                        "is_classic": bool(work_yr and work_yr <= 2000),
+                        "director_hint": dir_h or cd.normalize_director_name(rec_v.get("director") or ""),
+                        "amazon_url": amz_url,
+                    }
+                ],
+            )
         items = [
             x
             for x in cd.extract_positive_items_from_video(vid, meta, verify_transcripts=True)
             if (x.get("category") or "movie") in ("movie", "show")
         ]
         return vid, creator, meta, items
-    return mcs.process_creator_video(v_entry)
+    return mcs.process_creator_video(v_entry, judge_fn=judge_fn)
 
 
 def _apply_offers(item, ch_f, it_f, no_f):
@@ -903,6 +1014,7 @@ def main():
     watched_imdb, ratings_imdb, trakt_live_ok = cd.merge_trakt_state(db_data, watched_imdb, ratings_imdb, movie_events)
 
     processed_set = set(db_data.get("processed_videos", []))
+    verdicts_map = db_data.setdefault("video_verdicts", {})
     daily_log = []
 
     new_candidates = []
@@ -913,27 +1025,28 @@ def main():
         new_candidates.extend(unseen)
 
     if new_candidates:
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=4) as pool:
             results = list(pool.map(process_candidate_video, new_candidates))
 
         to_enrich = []
         for vid, creator, meta, items in results:
             if not meta:
                 continue
-            processed_set.add(vid)
+            if not mcs.record_verdict_outcome(verdicts_map, processed_set, vid, meta):
+                continue
             for raw in items:
                 raw_cat = raw.get("category") or "movie"
                 if raw_cat not in ("movie", "show"):
                     continue
                 explicit_yr = raw.get("inferred_year")
-                match_yr = explicit_yr or (
-                    raw.get("max_video_year") if len(items) == 1 else None
-                )
                 k = mcs.find_matching_movie_key(
                     db_data["items"],
                     raw["raw_title"],
-                    target_year=match_yr,
+                    target_year=explicit_yr,
                     dir_hint=raw.get("director_hint", ""),
+                    category=raw_cat,
+                    orig_title=raw.get("orig_title", ""),
+                    is_classic=raw.get("is_classic", False),
                 )
                 rec = {
                     "creator": creator,
@@ -945,6 +1058,9 @@ def main():
                 }
                 if k and k in db_data["items"]:
                     db_data["items"][k]["recommendations"].append(rec)
+                    if vid in verdicts_map:
+                        verdicts_map[vid]["status"] = "accepted"
+                        verdicts_map[vid]["imdb_id"] = db_data["items"][k].get("imdb_id")
                     yt_url = f"https://youtu.be/{vid}?t={raw['seconds'] or 0}s"
                     daily_log.append(
                         make_log_entry(
@@ -956,9 +1072,7 @@ def main():
                         )
                     )
                 else:
-                    raw["inferred_year"] = explicit_yr or (
-                        raw.get("max_video_year") if len(items) == 1 and not raw.get("is_classic") else None
-                    )
+                    raw["inferred_year"] = explicit_yr
                     to_enrich.append((raw, rec))
 
         if to_enrich:
@@ -974,7 +1088,10 @@ def main():
                     )
                 )
             for enriched, rec in enriched_list:
-                if not enriched.get("imdb_id") and enriched.get("category") == "movie":
+                vid_r = rec["video_id"]
+                if not enriched.get("imdb_id") and enriched.get("category") in ("movie", "show"):
+                    if vid_r in verdicts_map:
+                        verdicts_map[vid_r]["status"] = "not_found"
                     continue
                 fid = enriched["id"]
                 if fid not in db_data["items"]:
@@ -982,6 +1099,9 @@ def main():
                     db_data["items"][fid] = enriched
                 else:
                     db_data["items"][fid]["recommendations"].append(rec)
+                if vid_r in verdicts_map:
+                    verdicts_map[vid_r]["status"] = "accepted"
+                    verdicts_map[vid_r]["imdb_id"] = enriched.get("imdb_id")
                 yt_url = f"https://youtu.be/{rec['video_id']}?t={rec.get('seconds') or 0}s"
                 daily_log.append(
                     make_log_entry(
