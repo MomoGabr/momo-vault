@@ -1,9 +1,10 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-29` · 📚 **Opere nel Vault:** `10.532` · 👁️ **Visti Trakt:** `354` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
+> 🔄 **Ultimo refresh:** `2026-12-30` · 📚 **Opere nel Vault:** `10.533` · 👁️ **Visti Trakt:** `354` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-30` | 🟡 **Roger Ebert** | [They’re Here (2026)](https://app.trakt.tv/movies/tt43704183) | — | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/theyre-here-hbo-documentary-short-film-review-2026) |
 | `2026-12-26` | 🩵 **Francesco Alò** | [Jumanji: Open World (2026)](https://app.trakt.tv/movies/tt26735127) | — | [▶️ "Jumanji: Open World" di Jake Kasdan - recensione](https://youtu.be/exU_0leqiQ0?t=0s) |
 | `2026-12-24` | 🩵 **Francesco Alò** | [Werwulf (2026)](https://app.trakt.tv/movies/tt35514120) | — | [▶️ "Werwulf" di Robert Eggers - recensione](https://youtu.be/fS66_yFX8BQ?t=0s) |
 | `2026-12-24` | 🔵 **Victorlaszlo88** | [Le nuove disavventure di Cliff Booth (2026)](https://app.trakt.tv/movies/tt36408401) | [Netflix](https://www.netflix.com/title/82054606) | [▶️ MovieBlog- 1130: Recensione Le Nuove Disavventure di Cliff Booth](https://youtu.be/n1Xu0_qol2c?t=0s) |
