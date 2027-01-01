@@ -1,9 +1,10 @@
 # 🎬 Momo Vault — Registro Aggiornamenti
 
-> 🔄 **Ultimo refresh:** `2026-12-31` · 📚 **Opere nel Vault:** `10.533` · 👁️ **Visti Trakt:** `354` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
+> 🔄 **Ultimo refresh:** `2027-01-01` · 📚 **Opere nel Vault:** `10.533` · 👁️ **Visti Trakt:** `354` · ⏱️ **Sync:** `1x / giorno` · ⚠️ **Trakt:** `dati parziali o assenti, storico conservato`
 
 | Data | Autore | Opera (Trakt) | Streaming CH | Video / Recensione |
 | :--- | :--- | :--- | :--- | :--- |
+| `2027-01-01` | 🟣 **Piero Scaruffi** | [ROSE (2026)](https://app.trakt.tv/movies/tt25399154) | [filmingo](https://www.filmingo.ch/de/films/2315-rose) | [🔗 Scheda Scaruffi (7.0/10)](https://www.scaruffi.com/cinema/best26.html) |
 | `2026-12-31` | 🟡 **Roger Ebert** | [Look Back (Anime) (2024)](https://app.trakt.tv/movies/tt31711040) | [Amazon Prime Video](https://app.primevideo.com/detail?gti=amzn1.dv.gti.ff8e068a-bc29-4b2a-bed0-23f65f7d85b1) | [🔗 Recensione (★ 3.5/4)](https://www.rogerebert.com/reviews/look-back-hirokazu-kore-eda-live-action-film-review-2026) |
 | `2026-12-30` | 🟡 **Roger Ebert** | [They’re Here (2026)](https://app.trakt.tv/movies/tt43704183) | — | [🔗 Recensione (★ 3/4)](https://www.rogerebert.com/reviews/theyre-here-hbo-documentary-short-film-review-2026) |
 | `2026-12-26` | 🩵 **Francesco Alò** | [Jumanji: Open World (2026)](https://app.trakt.tv/movies/tt26735127) | — | [▶️ "Jumanji: Open World" di Jake Kasdan - recensione](https://youtu.be/exU_0leqiQ0?t=0s) |
